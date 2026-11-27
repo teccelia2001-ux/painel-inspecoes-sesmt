@@ -291,7 +291,15 @@ html,body{margin:0;height:100%;background:var(--fundo);color:var(--txt);
 .grade{stroke:#eee7de;stroke-width:1}
 .eixo{fill:var(--txt2);font-size:9.5px}
 .eixo2{fill:var(--c-linha)}
-.rotulo{fill:var(--txt);font-size:9px;font-weight:600}
+/* Contorno da cor do fundo: por cima da linha de %, o número continua legível
+   mesmo quando ela passa bem no meio dele. */
+.rotulo{fill:var(--txt);font-size:9px;font-weight:600;paint-order:stroke;
+  stroke:var(--painel);stroke-width:3px;stroke-linejoin:round}
+/* número que desceu para dentro da coluna (bolinha da linha em cima dele) */
+/* O contorno é da cor da própria coluna: a linha que passa atrás do número
+   some em volta dele, como some atrás dos números de fora com o fundo. */
+.rotulo.dentro{fill:#fff;stroke:var(--c1)}
+.rotulo.dentro.escuro{fill:var(--txt);stroke:var(--c2)}
 .rotulo-linha{fill:var(--c-linha);font-size:9.5px;font-weight:800;
   paint-order:stroke fill;stroke:var(--painel);stroke-width:3px;stroke-linejoin:round}
 /* coluna estreita (inspeções por dia, ~24px por dia): texto menor e contorno

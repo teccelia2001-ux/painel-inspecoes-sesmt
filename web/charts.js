@@ -118,7 +118,15 @@ function comboChart(host, dados, opt) {
   /* colunas — rotulos[i] guarda onde cada quantidade foi escrita, para a
      porcentagem depois não ser escrita por cima de nenhuma delas */
   const rotulos = [];
-  const anotar = (i, x, y) => { (rotulos[i] = rotulos[i] || []).push({ x, y }); };
+  const anotar = (i, x, y, txt, barra) => { (rotulos[i] = rotulos[i] || []).push({ x, y, txt, barra }); };
+  /* Os NÚMEROS vão numa camada própria, posta no fim, por cima da linha de %.
+     Desenhados junto com as colunas, eles ficavam por baixo da linha e da
+     bolinha — o "4" da Junielly e o "8" do Aisleudo sumiam (28/11/2026). */
+  /* Fica no SVG logo DEPOIS do grupo do gráfico, e não dentro dele: assim
+     já está na tela (dá para medir o texto) e continua por cima de tudo o que
+     o grupo ganhar depois — a linha e as bolinhas. */
+  const camadaRot = el("g", { class: "camada-rotulos", transform: `translate(${m.l},${m.t})` });
+  svg.appendChild(camadaRot);
   dados.forEach((d, i) => {
     const x0 = i * bw + (bw - sw * opt.series.length) / 2;
     opt.series.forEach((s, j) => {
@@ -129,8 +137,11 @@ function comboChart(host, dados, opt) {
       // a quantidade aparece sempre que a coluna for larga o bastante para ela caber
       if (v > 0 && sw >= 11) {
         const xr = dentroX(x0 + j * sw + (sw - 2) / 2), yr = dentroY(y - 4 * amp);
-        g.appendChild(el("text", { x: xr, y: yr, class: "rotulo", "text-anchor": "middle" }, fmtN(v)));
-        anotar(i, xr, yr);
+        const t = el("text", { x: xr, y: yr, class: "rotulo", "text-anchor": "middle" }, fmtN(v));
+        camadaRot.appendChild(t);
+        /* A cor do texto dentro da coluna depende da coluna: branco no
+           laranja, escuro no cinza claro da meta — branco ali sumia. */
+        anotar(i, xr, yr, t, { topo: y, altura: ih - y, clara: /--c2/.test(s.cor) });
       }
     });
     /* Colunas estreitas (o gráfico por dia, com o ano inteiro) não têm espaço
@@ -140,7 +151,7 @@ function comboChart(host, dados, opt) {
       const v = d[opt.series[0].key] || 0;
       if (v > 0) {
         const xr = dentroX(i * bw + bw / 2), yr = dentroY(esc(v) - 4 * amp);
-        g.appendChild(el("text", { x: xr, y: yr, class: "rotulo", "text-anchor": "middle" }, fmtN(v)));
+        camadaRot.appendChild(el("text", { x: xr, y: yr, class: "rotulo", "text-anchor": "middle" }, fmtN(v)));
         anotar(i, xr, yr);
       }
     }
@@ -175,6 +186,22 @@ function comboChart(host, dados, opt) {
       const v = d[opt.linha.key];
       if (v === null || v === undefined) return;
       const x = i * bw + bw / 2, y = escL(v);
+      /* A bolinha caiu na ponta de uma coluna, bem onde o número dela está?
+         O número desce para DENTRO da coluna, em branco — por cima ele ficava
+         colado na bolinha, e meio escondido. Coluna baixa demais para caber o
+         texto fica como está: o contorno já o mantém legível. */
+      (rotulos[i] || []).forEach(r => {
+        if (!r.barra) return;
+        /* "Encostar" = a caixa do texto fica a menos de 6px da borda da
+           bolinha (raio 5). Mede o texto de verdade: "25" é o dobro de "5". */
+        const meio = (r.txt.getComputedTextLength ? r.txt.getComputedTextLength() : 8 * amp) / 2;
+        if (Math.abs(r.x - x) > meio + 11 * amp || Math.abs((r.y - 4 * amp) - y) > 11 * amp) return;
+        if (r.barra.altura < 15 * amp) return;
+        r.y = r.barra.topo + 11 * amp;
+        r.txt.setAttribute("y", r.y);
+        r.txt.classList.add("dentro");
+        if (r.barra.clara) r.txt.classList.add("escuro");
+      });
       g.appendChild(el("circle", { cx: x, cy: y, r: 5 * amp, fill: "var(--painel)" }));
       const c = el("circle", { cx: x, cy: y, r: 3.4 * amp, fill: cor });
       c.appendChild(el("title", {}, `${d[opt.rotulo]}\n${opt.linha.label}: ${opt.pctLinha ? fmtP(v) : fmtD(v)}`));
@@ -194,7 +221,7 @@ function comboChart(host, dados, opt) {
         }
         /* Coluna estreita ganha texto menor: com 24px por dia, o rótulo do
            tamanho normal encostaria no vizinho. */
-        g.appendChild(el("text", {
+        camadaRot.appendChild(el("text", {
           x: xl, y: dentroY(yl), "text-anchor": "middle",
           class: "rotulo-linha" + (bw < 30 * amp ? " miudo" : "")
         }, opt.pctLinha ? fmtP(v, opt.casasLinha) : fmtD(v, opt.casasLinha)));

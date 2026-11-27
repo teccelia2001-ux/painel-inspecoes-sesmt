@@ -291,7 +291,15 @@ html,body{margin:0;height:100%;background:var(--fundo);color:var(--txt);
 .grade{stroke:#eee7de;stroke-width:1}
 .eixo{fill:var(--txt2);font-size:9.5px}
 .eixo2{fill:var(--c-linha)}
-.rotulo{fill:var(--txt);font-size:9px;font-weight:600}
+/* Contorno da cor do fundo: por cima da linha de %, o número continua legível
+   mesmo quando ela passa bem no meio dele. */
+.rotulo{fill:var(--txt);font-size:9px;font-weight:600;paint-order:stroke;
+  stroke:var(--painel);stroke-width:3px;stroke-linejoin:round}
+/* número que desceu para dentro da coluna (bolinha da linha em cima dele) */
+/* O contorno é da cor da própria coluna: a linha que passa atrás do número
+   some em volta dele, como some atrás dos números de fora com o fundo. */
+.rotulo.dentro{fill:#fff;stroke:var(--c1)}
+.rotulo.dentro.escuro{fill:var(--txt);stroke:var(--c2)}
 .rotulo-linha{fill:var(--c-linha);font-size:9.5px;font-weight:800;
   paint-order:stroke fill;stroke:var(--painel);stroke-width:3px;stroke-linejoin:round}
 /* coluna estreita (inspeções por dia, ~24px por dia): texto menor e contorno
@@ -1385,7 +1393,7 @@ const ATUALIZACAO = "26/08/2026 08:48:46";
    parado em 20260826-1100 enquanto o painel mudava dezenas de vezes em
    27/08/2026 — carimbo que não acompanha a publicação não serve para
    conferir cache, que é a única razão de ele existir. */
-const VERSAO = "20261127-1538";
+const VERSAO = "20261127-1608";
 </script>
 <script>
 /* ============================================================
@@ -2647,7 +2655,15 @@ function comboChart(host, dados, opt) {
   /* colunas — rotulos[i] guarda onde cada quantidade foi escrita, para a
      porcentagem depois não ser escrita por cima de nenhuma delas */
   const rotulos = [];
-  const anotar = (i, x, y) => { (rotulos[i] = rotulos[i] || []).push({ x, y }); };
+  const anotar = (i, x, y, txt, barra) => { (rotulos[i] = rotulos[i] || []).push({ x, y, txt, barra }); };
+  /* Os NÚMEROS vão numa camada própria, posta no fim, por cima da linha de %.
+     Desenhados junto com as colunas, eles ficavam por baixo da linha e da
+     bolinha — o "4" da Junielly e o "8" do Aisleudo sumiam (28/11/2026). */
+  /* Fica no SVG logo DEPOIS do grupo do gráfico, e não dentro dele: assim
+     já está na tela (dá para medir o texto) e continua por cima de tudo o que
+     o grupo ganhar depois — a linha e as bolinhas. */
+  const camadaRot = el("g", { class: "camada-rotulos", transform: `translate(${m.l},${m.t})` });
+  svg.appendChild(camadaRot);
   dados.forEach((d, i) => {
     const x0 = i * bw + (bw - sw * opt.series.length) / 2;
     opt.series.forEach((s, j) => {
@@ -2658,8 +2674,11 @@ function comboChart(host, dados, opt) {
       // a quantidade aparece sempre que a coluna for larga o bastante para ela caber
       if (v > 0 && sw >= 11) {
         const xr = dentroX(x0 + j * sw + (sw - 2) / 2), yr = dentroY(y - 4 * amp);
-        g.appendChild(el("text", { x: xr, y: yr, class: "rotulo", "text-anchor": "middle" }, fmtN(v)));
-        anotar(i, xr, yr);
+        const t = el("text", { x: xr, y: yr, class: "rotulo", "text-anchor": "middle" }, fmtN(v));
+        camadaRot.appendChild(t);
+        /* A cor do texto dentro da coluna depende da coluna: branco no
+           laranja, escuro no cinza claro da meta — branco ali sumia. */
+        anotar(i, xr, yr, t, { topo: y, altura: ih - y, clara: /--c2/.test(s.cor) });
       }
     });
     /* Colunas estreitas (o gráfico por dia, com o ano inteiro) não têm espaço
@@ -2669,7 +2688,7 @@ function comboChart(host, dados, opt) {
       const v = d[opt.series[0].key] || 0;
       if (v > 0) {
         const xr = dentroX(i * bw + bw / 2), yr = dentroY(esc(v) - 4 * amp);
-        g.appendChild(el("text", { x: xr, y: yr, class: "rotulo", "text-anchor": "middle" }, fmtN(v)));
+        camadaRot.appendChild(el("text", { x: xr, y: yr, class: "rotulo", "text-anchor": "middle" }, fmtN(v)));
         anotar(i, xr, yr);
       }
     }
@@ -2704,6 +2723,22 @@ function comboChart(host, dados, opt) {
       const v = d[opt.linha.key];
       if (v === null || v === undefined) return;
       const x = i * bw + bw / 2, y = escL(v);
+      /* A bolinha caiu na ponta de uma coluna, bem onde o número dela está?
+         O número desce para DENTRO da coluna, em branco — por cima ele ficava
+         colado na bolinha, e meio escondido. Coluna baixa demais para caber o
+         texto fica como está: o contorno já o mantém legível. */
+      (rotulos[i] || []).forEach(r => {
+        if (!r.barra) return;
+        /* "Encostar" = a caixa do texto fica a menos de 6px da borda da
+           bolinha (raio 5). Mede o texto de verdade: "25" é o dobro de "5". */
+        const meio = (r.txt.getComputedTextLength ? r.txt.getComputedTextLength() : 8 * amp) / 2;
+        if (Math.abs(r.x - x) > meio + 11 * amp || Math.abs((r.y - 4 * amp) - y) > 11 * amp) return;
+        if (r.barra.altura < 15 * amp) return;
+        r.y = r.barra.topo + 11 * amp;
+        r.txt.setAttribute("y", r.y);
+        r.txt.classList.add("dentro");
+        if (r.barra.clara) r.txt.classList.add("escuro");
+      });
       g.appendChild(el("circle", { cx: x, cy: y, r: 5 * amp, fill: "var(--painel)" }));
       const c = el("circle", { cx: x, cy: y, r: 3.4 * amp, fill: cor });
       c.appendChild(el("title", {}, `${d[opt.rotulo]}\n${opt.linha.label}: ${opt.pctLinha ? fmtP(v) : fmtD(v)}`));
@@ -2723,7 +2758,7 @@ function comboChart(host, dados, opt) {
         }
         /* Coluna estreita ganha texto menor: com 24px por dia, o rótulo do
            tamanho normal encostaria no vizinho. */
-        g.appendChild(el("text", {
+        camadaRot.appendChild(el("text", {
           x: xl, y: dentroY(yl), "text-anchor": "middle",
           class: "rotulo-linha" + (bw < 30 * amp ? " miudo" : "")
         }, opt.pctLinha ? fmtP(v, opt.casasLinha) : fmtD(v, opt.casasLinha)));
