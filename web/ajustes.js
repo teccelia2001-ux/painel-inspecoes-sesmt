@@ -116,7 +116,9 @@ const SECOES = {
               /* Departamento é o da inspeção ("tipo", no fato); tipo de equipe
                  é o da equipe visitada, e sai por extenso, não como código. */
               ["tipo", "Departamento"],
-              ["tipoEquipe", "Tipo de equipe", null, v => TIPOS_EQUIPE[v] || v]],
+              ["tipoEquipe", "Tipo de equipe", null, v => TIPOS_EQUIPE[v] || v],
+              /* De campo ou de vídeo, escolhida no app (27/11/2026). */
+              ["modalidade", "Modalidade"]],
     /* UMA LINHA POR NÃO CONFORMIDADE, não por inspeção (27/08/2026).
 
        A inspeção com três desvios ocupa três linhas, repetindo data, equipe,
@@ -129,6 +131,7 @@ const SECOES = {
        seria pior: pareceria que ninguém inspecionou aquela equipe. */
     colunas: [
       { t: "Data", v: r => r.dataStr },
+      { t: "Modalidade", v: r => r.modalidade === "Vídeo" ? "📹 Vídeo" : "🦺 Campo", etiqueta: true },
       { t: "Equipe", v: r => r.equipe || r.equipeBruta || "—", forte: true },
       { t: "Inspetor", v: r => r.inspetor || r.inspetorBruto || "—" },
       { t: "Polo", v: r => r.polo || "—", etiqueta: true },
@@ -143,6 +146,7 @@ const SECOES = {
     /* As colunas do modo "por inspeção": a visita inteira numa linha só. */
     colunasAgrupado: [
       { t: "Data", v: r => r.dataStr },
+      { t: "Modalidade", v: r => r.modalidade === "Vídeo" ? "📹 Vídeo" : "🦺 Campo", etiqueta: true },
       { t: "Equipe", v: r => r.equipe || r.equipeBruta || "—", forte: true },
       { t: "Inspetor", v: r => r.inspetor || r.inspetorBruto || "—" },
       { t: "Polo", v: r => r.polo || "—", etiqueta: true },
@@ -1380,6 +1384,7 @@ const Ajustes = {
       </div>
       <div class="aj-dcorpo">
         <div class="ficha-grade">
+          ${campo("Modalidade", linha.modalidade === "Vídeo" ? "📹 Inspeção de vídeo" : "🦺 Inspeção de campo")}
           ${campo("Inspetor", linha.inspetor || linha.inspetorBruto)}
           ${campo("Polo", linha.polo)}
           ${campo("Departamento", linha.tipo)}
@@ -1676,6 +1681,7 @@ const Ajustes = {
 
         <div class="ficha">
           <div><b>Data</b>${esc(linha.dataStr)}</div>
+          <div><b>Modalidade</b>${linha.modalidade === "Vídeo" ? "Inspeção de vídeo" : "Inspeção de campo"}</div>
           <div><b>Inspetor</b>${esc(linha.inspetor || linha.inspetorBruto || "—")}</div>
           <div><b>Departamento</b>${esc(linha.tipo || "—")}</div>
           <div><b>Polo</b>${esc(linha.polo || "—")}</div>

@@ -115,7 +115,8 @@ function reconstruirModelo() {
       dataStr: r[4], mesAno, serial: "" + y + String(m).padStart(2, "0"),
       ano: "" + y, mes: "" + m, semana: chaveSemana(new Date(y, m - 1, d)),
       polo: insp ? insp[1] : "", funcao: insp ? insp[2] : "",
-      supervisor: eq ? eq[2] : "", tipoEquipe: eq ? eq[1] : ""
+      supervisor: eq ? eq[2] : "", tipoEquipe: eq ? eq[1] : "",
+      modalidade: MODALIDADE_POR_INSPECAO[r[0]] === "video" ? "Vídeo" : "Campo"
     };
   });
   /* Meses que valem pontuação na Jornada Segura: os que têm inspeção.
@@ -133,6 +134,10 @@ let MESES_COM_INSPECAO;
 let FOTOS_POR_INSPECAO = {};
 let TEXTO_DESVIOS = {};
 let PLACA_POR_INSPECAO = {};
+/* De campo ou de vídeo (27/11/2026), escolhida no app. Só as do banco têm;
+   quem não está aqui — histórico do data.js, inspeção de antes da coluna —
+   foi de campo, que era a única que existia. */
+let MODALIDADE_POR_INSPECAO = {};
 let UUID_POR_ID = {};
 reconstruirModelo();
 
@@ -236,6 +241,7 @@ const Sincronia = {
        relatório de uma delas sem a placa não identifica o que foi inspecionado —
        "CONST 12" é a equipe, não o carro. */
     PLACA_POR_INSPECAO = {};
+    MODALIDADE_POR_INSPECAO = {};
     /* O caminho de volta: do id curto do painel para o uuid do banco. É o que
        permite editar ou excluir uma inspeção a partir da tela — sem ele, o
        painel sabe mostrar mas não sabe apontar. */
@@ -246,6 +252,7 @@ const Sincronia = {
       UUID_POR_ID[idDe(x)] = x.id;
       if (x.desvios) TEXTO_DESVIOS[idDe(x)] = x.desvios;
       if (x.placa) PLACA_POR_INSPECAO[idDe(x)] = x.placa;
+      if (x.modalidade) MODALIDADE_POR_INSPECAO[idDe(x)] = x.modalidade;
     });
     (d.fotos || []).forEach(f => {
       const id = idPorUuid[f.inspecao];
@@ -267,6 +274,7 @@ const Sincronia = {
     FOTOS_POR_INSPECAO = {};      // foto não é pública: sai da tela com a sessão
     TEXTO_DESVIOS = {};
     PLACA_POR_INSPECAO = {};
+    MODALIDADE_POR_INSPECAO = {};
     INSPECOES = HISTORICO.inspecoes;
     NC = HISTORICO.nc;
     reconstruirModelo();

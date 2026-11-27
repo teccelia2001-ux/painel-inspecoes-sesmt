@@ -1385,7 +1385,7 @@ const ATUALIZACAO = "26/08/2026 08:48:46";
    parado em 20260826-1100 enquanto o painel mudava dezenas de vezes em
    27/08/2026 — carimbo que não acompanha a publicação não serve para
    conferir cache, que é a única razão de ele existir. */
-const VERSAO = "20261028-1058";
+const VERSAO = "20261127-1538";
 </script>
 <script>
 /* ============================================================
@@ -1505,7 +1505,8 @@ function reconstruirModelo() {
       dataStr: r[4], mesAno, serial: "" + y + String(m).padStart(2, "0"),
       ano: "" + y, mes: "" + m, semana: chaveSemana(new Date(y, m - 1, d)),
       polo: insp ? insp[1] : "", funcao: insp ? insp[2] : "",
-      supervisor: eq ? eq[2] : "", tipoEquipe: eq ? eq[1] : ""
+      supervisor: eq ? eq[2] : "", tipoEquipe: eq ? eq[1] : "",
+      modalidade: MODALIDADE_POR_INSPECAO[r[0]] === "video" ? "Vídeo" : "Campo"
     };
   });
   /* Meses que valem pontuação na Jornada Segura: os que têm inspeção.
@@ -1523,6 +1524,10 @@ let MESES_COM_INSPECAO;
 let FOTOS_POR_INSPECAO = {};
 let TEXTO_DESVIOS = {};
 let PLACA_POR_INSPECAO = {};
+/* De campo ou de vídeo (27/11/2026), escolhida no app. Só as do banco têm;
+   quem não está aqui — histórico do data.js, inspeção de antes da coluna —
+   foi de campo, que era a única que existia. */
+let MODALIDADE_POR_INSPECAO = {};
 let UUID_POR_ID = {};
 reconstruirModelo();
 
@@ -1626,6 +1631,7 @@ const Sincronia = {
        relatório de uma delas sem a placa não identifica o que foi inspecionado —
        "CONST 12" é a equipe, não o carro. */
     PLACA_POR_INSPECAO = {};
+    MODALIDADE_POR_INSPECAO = {};
     /* O caminho de volta: do id curto do painel para o uuid do banco. É o que
        permite editar ou excluir uma inspeção a partir da tela — sem ele, o
        painel sabe mostrar mas não sabe apontar. */
@@ -1636,6 +1642,7 @@ const Sincronia = {
       UUID_POR_ID[idDe(x)] = x.id;
       if (x.desvios) TEXTO_DESVIOS[idDe(x)] = x.desvios;
       if (x.placa) PLACA_POR_INSPECAO[idDe(x)] = x.placa;
+      if (x.modalidade) MODALIDADE_POR_INSPECAO[idDe(x)] = x.modalidade;
     });
     (d.fotos || []).forEach(f => {
       const id = idPorUuid[f.inspecao];
@@ -1657,6 +1664,7 @@ const Sincronia = {
     FOTOS_POR_INSPECAO = {};      // foto não é pública: sai da tela com a sessão
     TEXTO_DESVIOS = {};
     PLACA_POR_INSPECAO = {};
+    MODALIDADE_POR_INSPECAO = {};
     INSPECOES = HISTORICO.inspecoes;
     NC = HISTORICO.nc;
     reconstruirModelo();
@@ -2275,7 +2283,7 @@ const Banco = {
   async baixarInspecoes() {
     if (!this.autenticado()) return { inspecoes: [], nc: [], motivo: "sem-login" };
     const [insp, respostas, perguntas, fotos] = await Promise.all([
-      this.pedir("sesmt_inspecoes?select=id,origem,origem_id,departamento,inspetor,equipe,data,desvios,placa"
+      this.pedir("sesmt_inspecoes?select=id,origem,origem_id,departamento,inspetor,equipe,data,desvios,placa,modalidade"
                  + "&enviada_em=not.is.null&order=data"),
       /* Só as não conformes: é o que vira linha de N.C no painel. As
          conformes e as N/A não entram em conta nenhuma. */
@@ -3048,7 +3056,9 @@ const SECOES = {
               /* Departamento é o da inspeção ("tipo", no fato); tipo de equipe
                  é o da equipe visitada, e sai por extenso, não como código. */
               ["tipo", "Departamento"],
-              ["tipoEquipe", "Tipo de equipe", null, v => TIPOS_EQUIPE[v] || v]],
+              ["tipoEquipe", "Tipo de equipe", null, v => TIPOS_EQUIPE[v] || v],
+              /* De campo ou de vídeo, escolhida no app (27/11/2026). */
+              ["modalidade", "Modalidade"]],
     /* UMA LINHA POR NÃO CONFORMIDADE, não por inspeção (27/08/2026).
 
        A inspeção com três desvios ocupa três linhas, repetindo data, equipe,
@@ -3061,6 +3071,7 @@ const SECOES = {
        seria pior: pareceria que ninguém inspecionou aquela equipe. */
     colunas: [
       { t: "Data", v: r => r.dataStr },
+      { t: "Modalidade", v: r => r.modalidade === "Vídeo" ? "📹 Vídeo" : "🦺 Campo", etiqueta: true },
       { t: "Equipe", v: r => r.equipe || r.equipeBruta || "—", forte: true },
       { t: "Inspetor", v: r => r.inspetor || r.inspetorBruto || "—" },
       { t: "Polo", v: r => r.polo || "—", etiqueta: true },
@@ -3075,6 +3086,7 @@ const SECOES = {
     /* As colunas do modo "por inspeção": a visita inteira numa linha só. */
     colunasAgrupado: [
       { t: "Data", v: r => r.dataStr },
+      { t: "Modalidade", v: r => r.modalidade === "Vídeo" ? "📹 Vídeo" : "🦺 Campo", etiqueta: true },
       { t: "Equipe", v: r => r.equipe || r.equipeBruta || "—", forte: true },
       { t: "Inspetor", v: r => r.inspetor || r.inspetorBruto || "—" },
       { t: "Polo", v: r => r.polo || "—", etiqueta: true },
@@ -4312,6 +4324,7 @@ const Ajustes = {
       </div>
       <div class="aj-dcorpo">
         <div class="ficha-grade">
+          ${campo("Modalidade", linha.modalidade === "Vídeo" ? "📹 Inspeção de vídeo" : "🦺 Inspeção de campo")}
           ${campo("Inspetor", linha.inspetor || linha.inspetorBruto)}
           ${campo("Polo", linha.polo)}
           ${campo("Departamento", linha.tipo)}
@@ -4608,6 +4621,7 @@ const Ajustes = {
 
         <div class="ficha">
           <div><b>Data</b>${esc(linha.dataStr)}</div>
+          <div><b>Modalidade</b>${linha.modalidade === "Vídeo" ? "Inspeção de vídeo" : "Inspeção de campo"}</div>
           <div><b>Inspetor</b>${esc(linha.inspetor || linha.inspetorBruto || "—")}</div>
           <div><b>Departamento</b>${esc(linha.tipo || "—")}</div>
           <div><b>Polo</b>${esc(linha.polo || "—")}</div>
