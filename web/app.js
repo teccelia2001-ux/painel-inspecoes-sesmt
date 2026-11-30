@@ -13,7 +13,7 @@ const PAGINAS = [
   { id: "dia",     nome: "Inspeções por dia", icone: "📅", desc: "Volume diário de inspeções" },
   { id: "jornada", nome: "Jornada Segura",    icone: "🏆", desc: "Ranking de pontuação das equipes" },
   { id: "insp",    nome: "Inspeções",         icone: "📋", desc: "Cada inspeção feita, e os rascunhos do app" },
-  { id: "ajustes", nome: "Ajustes",           icone: "⚙️", desc: "Cadastro de equipes, inspetores e visualizadores" }
+  { id: "ajustes", nome: "Ajustes",           icone: "⚙️", desc: "Cadastro de equipes, usuários e perguntas" }
 ];
 let paginaAtual = "painel";
 

@@ -17,7 +17,10 @@ out=../index.html
   sed -n '/^<style>$/,/^<\/style>$/p' index.html | sed '1d;$d'
   echo '</style>'
   echo '<div id="palco"><div id="canvas"></div></div>'
-  for f in assets.js data.js model.js servidor.js charts.js ajustes.js app.js; do
+  # tutorialVideo.js é gerado pelo video-tutorial/ junto com o MP4; sem ele
+  # o menu do Tutorial só oferece o passo a passo.
+  for f in assets.js data.js model.js servidor.js charts.js ajustes.js app.js tutorialVideo.js tutorial.js; do
+    [ -f "$f" ] || continue
     echo '<script>'
     # O carimbo do rodapé é escrito AQUI, na geração, e não à mão no data.js:
     # escrito à mão ele envelhece e deixa de servir para conferir se o

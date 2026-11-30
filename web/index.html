@@ -1013,6 +1013,89 @@ html,body{margin:0;height:100%;background:var(--fundo);color:var(--txt);
   scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.35) transparent}
 .podio.piores .lugar:has(.lista-empate){padding-top:4px;padding-bottom:4px}
 .v.ampliado .podio.piores .lista-lugares{overflow-y:visible}
+/* ============================================================
+   TUTORIAL — botão, menu, passo a passo e vídeo (ver tutorial.js)
+   O mesmo desenho do sistema de Programação, nas cores do SESMT.
+   ============================================================ */
+.abas .tut-botao{margin-left:auto;flex:0 0 auto;display:flex;align-items:center;height:22px;padding:0 11px;
+  border:0;border-radius:999px;background:var(--acento-forte);color:#fff;font-size:10.5px;
+  font-weight:800;cursor:pointer;box-shadow:0 3px 10px rgba(200,48,10,.35);white-space:nowrap}
+.abas .tut-botao:hover{background:#a52507;color:#fff}
+.abas .tut-botao + .exportar{margin-left:8px}
+.tut-menu{position:fixed;z-index:3100;width:300px;max-width:calc(100vw - 24px);background:#fff;
+  border-radius:14px;border:1px solid var(--linha-borda);padding:6px;display:flex;
+  flex-direction:column;gap:2px;box-shadow:0 18px 50px rgba(36,31,26,.28)}
+.tut-menu button{display:flex;align-items:flex-start;gap:10px;border:0;background:transparent;
+  border-radius:10px;padding:10px 12px;text-align:left;cursor:pointer;color:var(--txt)}
+.tut-menu button:hover{background:var(--acento-suave)}
+.tut-menu-icone{font-size:18px;line-height:1.2}
+.tut-menu b{display:block;font-size:14px}
+.tut-menu small{display:block;color:var(--txt2);font-size:12.5px;margin-top:1px}
+
+.tut-raiz{position:fixed;inset:0;z-index:3000;pointer-events:none;font-family:inherit}
+.tut-escuro{position:absolute;inset:0;background:rgba(36,31,26,.42)}
+.tut-foco{position:fixed;border-radius:10px;border:3px solid #f59e0b;
+  box-shadow:0 0 0 9999px rgba(36,31,26,.55);transition:all .25s ease;pointer-events:none}
+.tut-foco.pulsa{animation:tut-pulsa 1.3s ease-in-out infinite}
+@keyframes tut-pulsa{0%,100%{border-color:#f59e0b}50%{border-color:#fff}}
+.tut-cartao{position:fixed;pointer-events:auto;background:#fff;border-radius:14px;
+  padding:14px 16px;box-shadow:0 18px 50px rgba(36,31,26,.35);max-height:calc(100vh - 24px);
+  overflow-y:auto;animation:tut-entra .2s ease}
+.tut-cartao.centro{top:50%;left:50%;transform:translate(-50%,-50%)}
+@keyframes tut-entra{from{opacity:0}to{opacity:1}}
+.tut-topo{display:flex;justify-content:space-between;align-items:center}
+.tut-passo{font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--txt2)}
+.tut-x{border:0;background:none;font-size:22px;line-height:1;color:var(--txt2);cursor:pointer}
+.tut-barra{height:4px;background:#efe8e1;border-radius:4px;margin:6px 0 10px;overflow:hidden}
+.tut-barra i{display:block;height:100%;background:var(--acento);transition:width .3s ease}
+.tut-cartao h3{margin:0 0 6px;font-size:17px;color:var(--txt)}
+.tut-corpo p{margin:0 0 8px;font-size:14px;line-height:1.45;color:#3d3530}
+.tut-dica{background:var(--painel-alt);border-radius:8px;padding:6px 9px;font-size:13px!important}
+.tut-aviso{font-size:13px;color:#9a3412;background:#ffedd5;border-radius:8px;padding:6px 9px;margin:0 0 8px}
+.tut-aviso[hidden]{display:none}
+.tut-acao{margin:0 0 8px;font-size:13px;font-weight:700;color:#b45309}
+.tut-acao.ok{color:#15803d}
+.tut-botoes{display:flex;justify-content:space-between;gap:8px;margin-top:4px}
+.tut-botoes button{border-radius:9px;padding:8px 16px;font-weight:700;font-size:14px;cursor:pointer}
+.tut-prim{background:var(--acento);color:#fff;border:1px solid var(--acento)}
+.tut-prim:hover{background:var(--acento-forte)}
+.tut-sec{background:#fff;color:#3d3530;border:1px solid #d8cfc6}
+.tut-sec:disabled{opacity:.45;cursor:default}
+.tut-foco[hidden],.tut-escuro[hidden]{display:none}
+
+.vt-fundo{position:fixed;inset:0;z-index:3200;background:rgba(36,31,26,.6);display:flex;
+  align-items:center;justify-content:center;padding:16px}
+.vt-caixa{width:min(1180px,100%);max-height:100%;overflow:auto;background:#fff;border-radius:16px;
+  padding:16px 18px 18px;box-shadow:0 24px 70px rgba(0,0,0,.35)}
+.vt-cab{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.vt-cab h3{margin:0;font-size:18px;color:var(--txt)}
+.vt-x{border:0;background:none;font-size:20px;cursor:pointer;color:var(--txt2)}
+.vt-corpo{display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:16px;align-items:start}
+.vt-video{display:flex;flex-direction:column;gap:10px}
+.vt-video video{width:100%;aspect-ratio:16/9;background:#1d1714;border-radius:12px;display:block}
+.vt-atalho{align-self:flex-start;border:1px solid #f6c3ad;background:var(--acento-suave);
+  color:var(--acento-forte);border-radius:999px;padding:7px 14px;font-size:13.5px;cursor:pointer}
+.vt-atalho[hidden]{display:none}
+.vt-capitulos{list-style:none;margin:0;padding:0;max-height:min(60vh,520px);overflow-y:auto;
+  display:flex;flex-direction:column;gap:2px}
+.vt-capitulos button{width:100%;display:flex;align-items:center;gap:10px;border:0;background:transparent;
+  border-radius:8px;padding:7px 10px;text-align:left;cursor:pointer;font-size:13.5px;color:var(--txt)}
+.vt-capitulos button:hover{background:var(--painel-alt)}
+.vt-capitulos button.ativo{background:var(--acento-suave);color:var(--acento-forte);font-weight:600}
+.vt-tempo{font-variant-numeric:tabular-nums;color:var(--txt2);font-size:12px;min-width:34px}
+.vt-titulo{flex:1}
+.vt-selo{font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.3px;
+  background:var(--acento);color:#fff;border-radius:999px;padding:2px 7px}
+@media (max-width:760px){
+  .vt-corpo{grid-template-columns:1fr}
+  .vt-capitulos{max-height:40vh}
+}
+@media (max-width:640px){
+  .abas .tut-botao{height:36px;font-size:13px;padding:0 14px;margin-left:6px}
+  .tut-cartao,.tut-cartao.centro{top:auto!important;bottom:70px!important;left:50%!important;
+    transform:translateX(-50%);max-height:55vh}
+}
+
 /* ---- porta: o painel não abre sem login ---- */
 /* trancado esconde o painel de verdade, não só por cima: com display:none
    nem o inspetor curioso lê os números pelo inspetor do navegador */
