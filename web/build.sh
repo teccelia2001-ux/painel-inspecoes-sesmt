@@ -26,7 +26,9 @@ out=../index.html
     # escrito à mão ele envelhece e deixa de servir para conferir se o
     # navegador está com a versão nova — que é a única razão de existir.
     if [ "$f" = "data.js" ]; then
-      sed "s/^const VERSAO = \"DEV\";/const VERSAO = \"$(date +%Y%m%d-%H%M)\";/" "$f"
+      # O número curto (v20, v21…) vem de versao.txt: SUBA UM a cada publicação.
+      sed -e "s/^const VERSAO = \"DEV\";/const VERSAO = \"$(date +%Y%m%d-%H%M)\";/" \
+          -e "s/^const VERSAO_NUM = \"DEV\";/const VERSAO_NUM = \"$(tr -d ' \r\n' < versao.txt)\";/" "$f"
     else
       cat "$f"
     fi

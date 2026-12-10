@@ -1476,7 +1476,11 @@ const ATUALIZACAO = "26/08/2026 08:48:46";
    parado em 20260826-1100 enquanto o painel mudava dezenas de vezes em
    27/08/2026 — carimbo que não acompanha a publicação não serve para
    conferir cache, que é a única razão de ele existir. */
-const VERSAO = "20261130-0957";
+const VERSAO = "20261210-1443";
+/* O número curto da versão (v20, v21…), o que aparece no rodapé. Vem de
+   web/versao.txt, que sobe um a cada publicação; VERSAO acima continua
+   sendo o carimbo exato do build, na dica do rodapé. */
+const VERSAO_NUM = "20";
 </script>
 <script>
 /* ============================================================
@@ -6051,7 +6055,7 @@ function abas() {
   const s = document.createElement("span");
   s.className = "att";
   // A versão ajuda a saber se o navegador está mostrando o build atual
-  s.textContent = `Atualizado em ${dataDosDados().texto} · v${VERSAO}`;
+  s.textContent = `Atualizado em ${dataDosDados().texto} · v${VERSAO_NUM}`;
   s.title = "Versão do painel — use para conferir se a página está atualizada";
   d.appendChild(s);
   return d;
@@ -6288,8 +6292,11 @@ function render() {
      sincronizar — e ele existe em TODAS as páginas, não só no PAINEL. */
   const quandoRodape = dataDosDados();
   document.querySelectorAll(".abas .att:not(.exportar)").forEach(s => {
-    s.textContent = `Atualizado em ${quandoRodape.texto} · v${VERSAO}`;
-    s.title = `${quandoRodape.dica}\nv${VERSAO} é a versão do arquivo publicado.`;
+    /* "v20" em vez de "v20261130-0957" (10/12/2026): número curto é o que se
+       fala ao telefone para conferir se o painel atualizou. O carimbo exato
+       fica na dica. */
+    s.textContent = `Atualizado em ${quandoRodape.texto} · v${VERSAO_NUM}`;
+    s.title = `${quandoRodape.dica}\nv${VERSAO_NUM} é a versão do painel publicada (build ${VERSAO}).`;
   });
   const f = fatoFiltrado(), ms = mesesAtivos(), k = kpis(f, ms);
 

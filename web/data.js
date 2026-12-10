@@ -317,3 +317,7 @@ const ATUALIZACAO = "26/08/2026 08:48:46";
    27/08/2026 — carimbo que não acompanha a publicação não serve para
    conferir cache, que é a única razão de ele existir. */
 const VERSAO = "DEV";
+/* O número curto da versão (v20, v21…), o que aparece no rodapé. Vem de
+   web/versao.txt, que sobe um a cada publicação; VERSAO acima continua
+   sendo o carimbo exato do build, na dica do rodapé. */
+const VERSAO_NUM = "DEV";

@@ -355,7 +355,7 @@ function abas() {
   const s = document.createElement("span");
   s.className = "att";
   // A versão ajuda a saber se o navegador está mostrando o build atual
-  s.textContent = `Atualizado em ${dataDosDados().texto} · v${VERSAO}`;
+  s.textContent = `Atualizado em ${dataDosDados().texto} · v${VERSAO_NUM}`;
   s.title = "Versão do painel — use para conferir se a página está atualizada";
   d.appendChild(s);
   return d;
@@ -592,8 +592,11 @@ function render() {
      sincronizar — e ele existe em TODAS as páginas, não só no PAINEL. */
   const quandoRodape = dataDosDados();
   document.querySelectorAll(".abas .att:not(.exportar)").forEach(s => {
-    s.textContent = `Atualizado em ${quandoRodape.texto} · v${VERSAO}`;
-    s.title = `${quandoRodape.dica}\nv${VERSAO} é a versão do arquivo publicado.`;
+    /* "v20" em vez de "v20261130-0957" (10/12/2026): número curto é o que se
+       fala ao telefone para conferir se o painel atualizou. O carimbo exato
+       fica na dica. */
+    s.textContent = `Atualizado em ${quandoRodape.texto} · v${VERSAO_NUM}`;
+    s.title = `${quandoRodape.dica}\nv${VERSAO_NUM} é a versão do painel publicada (build ${VERSAO}).`;
   });
   const f = fatoFiltrado(), ms = mesesAtivos(), k = kpis(f, ms);
 
