@@ -126,6 +126,27 @@ const Banco = {
       "Content-Type": "application/json"
     }, extra || {});
   },
+  /* Uma lista INTEIRA, em páginas. O Supabase devolve no máximo 1.000 linhas
+     por pedido e corta o resto calado — sem erro, sem aviso. Foi assim que,
+     em 10/12/2026, as fotos novas pararam de aparecer: passavam de mil, a
+     lista vinha da mais antiga para a mais nova, e as de hoje ficavam de
+     fora. As não conformidades corriam o mesmo risco, pior ainda, porque
+     sem ordem o corte caía em qualquer inspeção.
+
+     O caminho precisa ter "order" com uma chave que não se repete, senão
+     a mesma linha pode vir em duas páginas (e outra em nenhuma). Pára na
+     página vazia, e não na "menor que mil": se o servidor estiver
+     configurado para menos de mil, a conta continua certa. */
+  async pedirTudo(caminho) {
+    const tudo = [], sep = caminho.includes("?") ? "&" : "?";
+    for (let desde = 0; ; ) {
+      const pagina = await this.pedir(`${caminho}${sep}limit=1000&offset=${desde}`);
+      if (!pagina || !pagina.length) return tudo;
+      tudo.push(...pagina);
+      desde += pagina.length;
+    }
+  },
+
   async pedir(caminho, opcoes, jaRenovou) {
     // Atenção à ordem: os cabeçalhos precisam ser montados DEPOIS de copiar
     // as opções, senão um `headers` vindo em opcoes (como o Prefer das
@@ -179,8 +200,8 @@ const Banco = {
   /* ---------- cadastros ---------- */
   async baixarCadastros() {
     const [eq, insp] = await Promise.all([
-      this.pedir("sesmt_equipes?select=*&order=equipe"),
-      this.pedir("sesmt_inspetores?select=*&order=inspetor")
+      this.pedirTudo("sesmt_equipes?select=*&order=equipe"),
+      this.pedirTudo("sesmt_inspetores?select=*&order=inspetor")
     ]);
     this.ligado = true;
     this.erro = null;
@@ -234,16 +255,16 @@ const Banco = {
   async baixarInspecoes() {
     if (!this.autenticado()) return { inspecoes: [], nc: [], motivo: "sem-login" };
     const [insp, respostas, perguntas, fotos] = await Promise.all([
-      this.pedir("sesmt_inspecoes?select=id,origem,origem_id,departamento,inspetor,equipe,data,desvios,placa,modalidade"
-                 + "&enviada_em=not.is.null&order=data"),
+      this.pedirTudo("sesmt_inspecoes?select=id,origem,origem_id,departamento,inspetor,equipe,data,desvios,placa,modalidade"
+                 + "&enviada_em=not.is.null&order=data,id"),
       /* Só as não conformes: é o que vira linha de N.C no painel. As
          conformes e as N/A não entram em conta nenhuma. */
-      this.pedir("sesmt_respostas?select=inspecao,pergunta&resposta=eq.nao_conforme"),
-      this.pedir("sesmt_perguntas?select=codigo,texto,categoria,gravidade,pontos_nc"),
+      this.pedirTudo("sesmt_respostas?select=inspecao,pergunta&resposta=eq.nao_conforme&order=inspecao,pergunta"),
+      this.pedirTudo("sesmt_perguntas?select=codigo,texto,categoria,gravidade,pontos_nc&order=codigo"),
       /* As fotos vêm junto, e não sob demanda: são poucas linhas (só o
          caminho), e pedi-las por inspeção faria uma consulta por linha
          aberta na tela. O arquivo em si só é buscado ao abrir a foto. */
-      this.pedir("sesmt_fotos?select=inspecao,tipo,caminho&order=enviada_em")
+      this.pedirTudo("sesmt_fotos?select=inspecao,tipo,caminho&order=enviada_em,caminho")
     ]);
     return { inspecoes: insp, respostas, perguntas, fotos };
   },
@@ -281,9 +302,9 @@ const Banco = {
   async baixarTratativas() {
     if (!this.autenticado()) return { tratativas: [], fotos: [] };
     const [t, f] = await Promise.all([
-      this.pedir("sesmt_tratativas?select=inspecao,pergunta,status,descricao,"
-                 + "resolvido_em,resolvido_por_nome,atualizado_em"),
-      this.pedir("sesmt_tratativa_fotos?select=id,inspecao,pergunta,caminho,enviada_em&order=enviada_em")
+      this.pedirTudo("sesmt_tratativas?select=inspecao,pergunta,status,descricao,"
+                 + "resolvido_em,resolvido_por_nome,atualizado_em&order=inspecao,pergunta"),
+      this.pedirTudo("sesmt_tratativa_fotos?select=id,inspecao,pergunta,caminho,enviada_em&order=enviada_em,id")
     ]);
     return { tratativas: t || [], fotos: f || [] };
   },
@@ -336,8 +357,8 @@ const Banco = {
      O count vem embutido: quantas respostas cada um já tem. */
   async baixarRascunhos() {
     if (!this.autenticado()) return [];
-    return this.pedir("sesmt_inspecoes?select=id,departamento,inspetor,equipe,data,criada_em,"
-                      + "sesmt_respostas(count)&enviada_em=is.null&order=criada_em.desc");
+    return this.pedirTudo("sesmt_inspecoes?select=id,departamento,inspetor,equipe,data,criada_em,"
+                      + "sesmt_respostas(count)&enviada_em=is.null&order=criada_em.desc,id");
   }
 ,
 
