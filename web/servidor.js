@@ -373,6 +373,45 @@ const Banco = {
     return this.pedir("sesmt_perguntas?codigo=eq." + encodeURIComponent(codigo),
       { method: "PATCH", body: JSON.stringify(dados),
         headers: { Prefer: "return=representation" } });
+  },
+
+  departamentos() {
+    return this.pedirTudo("sesmt_departamentos?select=codigo,nome,ativo&order=ordem,codigo");
+  },
+
+  /* Pergunta nova (10/12/2026). Entra no FIM da lista de cada departamento
+     escolhido — o app mostra na ordem de sesmt_pergunta_departamento, e
+     encaixá-la no meio renumeraria as outras.
+
+     O código segue o padrão das que vieram da planilha: o começo do texto,
+     sem acento, e um sorteio no fim — duas perguntas parecidas não colidem.
+
+     São duas tabelas e o REST não tem transação: se a ligação com o
+     departamento falhar, a pergunta recém-criada é apagada, para não ficar
+     uma pergunta solta que nenhum inspetor vê. */
+  async criarPergunta(dados, departamentos) {
+    const base = dados.texto.normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+      .toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 48)
+      .replace(/_+$/, "") || "pergunta";
+    const codigo = base + "_" + Math.random().toString(16).slice(2, 8);
+    const ultima = await this.pedir("sesmt_perguntas?select=ordem&order=ordem.desc&limit=1");
+    await this.criar("sesmt_perguntas", Object.assign({
+      codigo, ordem: ((ultima && ultima[0] && ultima[0].ordem) || 0) + 1, ativa: true
+    }, dados));
+    try {
+      for (const dep of departamentos) {
+        const u = await this.pedir("sesmt_pergunta_departamento?select=ordem&departamento=eq."
+          + encodeURIComponent(dep) + "&order=ordem.desc&limit=1");
+        await this.criar("sesmt_pergunta_departamento", {
+          departamento: dep, pergunta: codigo, ordem: ((u && u[0] && u[0].ordem) || 0) + 1
+        });
+      }
+    } catch (e) {
+      try { await this.pedir("sesmt_perguntas?codigo=eq." + encodeURIComponent(codigo),
+                             { method: "DELETE" }); } catch (e2) {}
+      throw e;
+    }
+    return codigo;
   }
 };
 

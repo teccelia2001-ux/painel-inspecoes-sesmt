@@ -698,7 +698,10 @@ const Ajustes = {
       <div class="aj-abas"></div>
       <div class="aj-cab">
         <div><h2 class="aj-tit"></h2><p class="aj-desc"></p></div>
-        <button class="aj-novo">+ <span></span></button>
+        <div class="aj-botoes">
+          <button class="aj-novo-perg" hidden>+ Nova pergunta</button>
+          <button class="aj-novo">+ <span></span></button>
+        </div>
       </div>
       <div class="aj-filtros"></div>
       <div class="aj-tabela rolagem"></div>`;
@@ -1097,6 +1100,58 @@ const Ajustes = {
      Só gravidade e categoria: o texto da pergunta vem do checklist e mudar
      por aqui faria a mesma pergunta virar duas histórias diferentes entre o
      app e o painel. Os pontos seguem a gravidade, sem digitação. */
+  /* Pergunta nova no checklist: o texto, em quais departamentos ela entra,
+     e já a categoria e a gravidade — pergunta sem gravidade vale zero ponto
+     na Jornada Segura no dia em que reprovar, e foi exatamente esse esquecimento
+     que a aba Perguntas nasceu para evitar. */
+  async novaPergunta() {
+    let deps;
+    try { deps = (await Banco.departamentos()).filter(d => d.ativo !== false); }
+    catch (e) { return this.avisar("Não deu para buscar os departamentos: " + e.message, true); }
+    const PONTOS = { "": 0, "Leve": -1, "Média": -5, "Gravíssimo": -10 };
+    const cats = [...new Set(listaPerguntas().map(p => p.categoria).filter(Boolean))]
+      .sort((a, b) => a.localeCompare(b, "pt-BR"));
+    this.dialogo("Nova pergunta",
+      `<label class="aj-campo"><span>Pergunta</span>
+         <textarea name="texto" rows="3" required maxlength="600"
+           placeholder="Escreva como o inspetor vai ler no app. Ex.: Os colaboradores estão usando luva isolante?"></textarea></label>
+       <div class="aj-campo"><span>Departamentos em que ela aparece</span>
+         <div class="aj-deps">${deps.map(d => `<label class="aj-check"><input type="checkbox"
+           name="dep" value="${esc(d.codigo)}"> ${esc(nomeDepartamento(d.nome || d.codigo))}</label>`).join("")}</div>
+         <span class="aj-ajuda">Entra no fim da lista de cada departamento marcado.</span></div>
+       <div class="aj-duas">
+         ${this.campoLivre("categoria", "Categoria", cats, "")}
+         <label class="aj-campo"><span>Gravidade</span>
+           <select name="gravidade">
+             ${["", "Leve", "Média", "Gravíssimo"].map(g =>
+               `<option value="${esc(g)}">${g ? esc(g) + " (" + PONTOS[g] + " ponto"
+                 + (PONTOS[g] === -1 ? "" : "s") + ")" : "Sem classificação (0)"}</option>`).join("")}
+           </select></label>
+       </div>
+       <p class="aj-dtexto">O app do celular baixa as perguntas sempre que abre com
+         internet: a nova aparece para os inspetores na próxima abertura.
+         Inspeção já começada continua com as perguntas de quando começou.</p>`,
+      "Criar pergunta",
+      async form => {
+        const texto = form.texto.value.trim().replace(/\s+/g, " ");
+        const marcados = [...form.querySelectorAll("input[name=dep]:checked")].map(i => i.value);
+        if (texto.length < 10) throw new Error("escreva a pergunta inteira");
+        if (!marcados.length) throw new Error("marque pelo menos um departamento");
+        const repetida = listaPerguntas().find(p =>
+          String(p.texto).trim().toLowerCase() === texto.toLowerCase());
+        if (repetida) throw new Error("já existe uma pergunta com esse texto");
+        const g = form.gravidade.value;
+        await Banco.criarPergunta({
+          texto, categoria: form.categoria.value.trim(),
+          gravidade: g, pontos_nc: PONTOS[g] || 0
+        }, marcados);
+        await Sincronia.sincronizar();
+        this.render(); render();
+        const nomes = marcados.map(c => nomeDepartamento((deps.find(d => d.codigo === c) || {}).nome || c));
+        this.avisar(`Pergunta criada em ${nomes.join(", ")}. Aparece no app na próxima abertura com internet.`);
+      });
+  },
+
   classificarPergunta(r) {
     const PONTOS = { "": 0, "Leve": -1, "Média": -5, "Gravíssimo": -10 };
     const atual = PONTOS[r.gravidade] !== undefined ? r.gravidade : "";
@@ -1970,6 +2025,11 @@ const Ajustes = {
     /* A aba de usuários é só-leitura no sentido do cadastro (não mexe em
        tabela do banco), mas tem criação própria: a conta nasce na função de
        servidor, não aqui. */
+    /* "+ Nova pergunta" só na aba Perguntas e só para administrador
+       (10/12/2026): é ele quem o banco deixa gravar no catálogo. */
+    const btPerg = this.el.querySelector(".aj-novo-perg");
+    btPerg.hidden = !(this.secao === "perguntas" && Banco.podeEditar());
+    btPerg.onclick = () => this.novaPergunta();
     if (this.secao === "usuarios") {
       btNovo.style.display = Banco.podeEditar() ? "" : "none";
       btNovo.onclick = () => this.abrirUsuario(null);
