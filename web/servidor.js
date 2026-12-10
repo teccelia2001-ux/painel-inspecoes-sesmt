@@ -255,7 +255,7 @@ const Banco = {
   async baixarInspecoes() {
     if (!this.autenticado()) return { inspecoes: [], nc: [], motivo: "sem-login" };
     const [insp, respostas, perguntas, fotos] = await Promise.all([
-      this.pedirTudo("sesmt_inspecoes?select=id,origem,origem_id,departamento,inspetor,equipe,data,desvios,placa,modalidade"
+      this.pedirTudo("sesmt_inspecoes?select=id,origem,origem_id,departamento,inspetor,equipe,data,desvios,placa,modalidade,enviada_em"
                  + "&enviada_em=not.is.null&order=data,id"),
       /* Só as não conformes: é o que vira linha de N.C no painel. As
          conformes e as N/A não entram em conta nenhuma. */

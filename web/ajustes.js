@@ -78,6 +78,15 @@ const NIVEL_SEM_LOGIN = { v: "semlogin", rot: "Sem login", cls: "nv-semlogin",
 const ORDEM_NIVEL = ["admin", "inspetor", "semlogin", "visualizador", ""];
 const nivelDe = v => v === "semlogin" ? NIVEL_SEM_LOGIN : NIVEIS_ACESSO.find(n => n.v === v);
 
+/* Hora do envio pelo app, em ms. Sem ela (histórico importado), o começo do
+   dia da inspeção: fica abaixo das enviadas naquele mesmo dia. */
+function quandoEnviada(r) {
+  const env = ENVIADA_POR_INSPECAO[r.id];
+  if (env) return env;
+  const [d, m, y] = String(r.dataStr || "").split("/").map(Number);
+  return y ? new Date(y, m - 1, d).getTime() : 0;
+}
+
 const SECOES = {
   equipes: {
     titulo: "Equipes", desc: "Equipes de campo avaliadas na Jornada Segura.",
@@ -1901,10 +1910,14 @@ const Ajustes = {
       if (!busca) return true;
       return Object.values(r).some(v => String(v).toLowerCase().includes(busca));
     }).sort(this.secao === "inspecoes"
-      /* A mais recente primeiro; dentro do mesmo dia, a equipe; dentro da
-         mesma inspeção, o desvio mais grave no topo. */
-      ? (a, b) => (b.serial + b.dataStr).localeCompare(a.serial + a.dataStr)
+      /* A ÚLTIMA ENVIADA primeiro (10/12/2026): quem acabou de mandar pelo
+         app quer achá-la no topo. Sem hora de envio (histórico importado),
+         vale a data da inspeção. Dentro da mesma inspeção, o desvio mais
+         grave no topo. */
+      ? (a, b) => (quandoEnviada(b) - quandoEnviada(a))
+                  || (b.serial + b.dataStr).localeCompare(a.serial + a.dataStr)
                   || ordemNatural(a.equipe, b.equipe)
+                  || String(a.id).localeCompare(String(b.id))
                   || (postoGravidade(a.gravidade) - postoGravidade(b.gravidade))
       : this.secao === "rascunhos"
       // já vem do banco em ordem de criação, do mais novo para o mais velho

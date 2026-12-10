@@ -1476,11 +1476,11 @@ const ATUALIZACAO = "26/08/2026 08:48:46";
    parado em 20260826-1100 enquanto o painel mudava dezenas de vezes em
    27/08/2026 — carimbo que não acompanha a publicação não serve para
    conferir cache, que é a única razão de ele existir. */
-const VERSAO = "20261210-1450";
+const VERSAO = "20261210-1456";
 /* O número curto da versão (v20, v21…), o que aparece no rodapé. Vem de
    web/versao.txt, que sobe um a cada publicação; VERSAO acima continua
    sendo o carimbo exato do build, na dica do rodapé. */
-const VERSAO_NUM = "21";
+const VERSAO_NUM = "22";
 </script>
 <script>
 /* ============================================================
@@ -1623,6 +1623,10 @@ let PLACA_POR_INSPECAO = {};
    quem não está aqui — histórico do data.js, inspeção de antes da coluna —
    foi de campo, que era a única que existia. */
 let MODALIDADE_POR_INSPECAO = {};
+/* Quando o app ENVIOU cada inspeção (ms). É o que põe a última enviada no
+   topo da lista de Ajustes — a data da inspeção não basta: num mesmo dia
+   são várias, e elas vinham na ordem da equipe (10/12/2026). */
+let ENVIADA_POR_INSPECAO = {};
 let UUID_POR_ID = {};
 reconstruirModelo();
 
@@ -1727,6 +1731,7 @@ const Sincronia = {
        "CONST 12" é a equipe, não o carro. */
     PLACA_POR_INSPECAO = {};
     MODALIDADE_POR_INSPECAO = {};
+    ENVIADA_POR_INSPECAO = {};
     /* O caminho de volta: do id curto do painel para o uuid do banco. É o que
        permite editar ou excluir uma inspeção a partir da tela — sem ele, o
        painel sabe mostrar mas não sabe apontar. */
@@ -1738,6 +1743,7 @@ const Sincronia = {
       if (x.desvios) TEXTO_DESVIOS[idDe(x)] = x.desvios;
       if (x.placa) PLACA_POR_INSPECAO[idDe(x)] = x.placa;
       if (x.modalidade) MODALIDADE_POR_INSPECAO[idDe(x)] = x.modalidade;
+      if (x.enviada_em && x.origem !== "historico") ENVIADA_POR_INSPECAO[idDe(x)] = Date.parse(x.enviada_em) || 0;
     });
     (d.fotos || []).forEach(f => {
       const id = idPorUuid[f.inspecao];
@@ -2399,7 +2405,7 @@ const Banco = {
   async baixarInspecoes() {
     if (!this.autenticado()) return { inspecoes: [], nc: [], motivo: "sem-login" };
     const [insp, respostas, perguntas, fotos] = await Promise.all([
-      this.pedirTudo("sesmt_inspecoes?select=id,origem,origem_id,departamento,inspetor,equipe,data,desvios,placa,modalidade"
+      this.pedirTudo("sesmt_inspecoes?select=id,origem,origem_id,departamento,inspetor,equipe,data,desvios,placa,modalidade,enviada_em"
                  + "&enviada_em=not.is.null&order=data,id"),
       /* Só as não conformes: é o que vira linha de N.C no painel. As
          conformes e as N/A não entram em conta nenhuma. */
@@ -3160,6 +3166,15 @@ const NIVEL_SEM_LOGIN = { v: "semlogin", rot: "Sem login", cls: "nv-semlogin",
       + "mas não entra no app nem no painel. Escolha um nível para criar o login." };
 const ORDEM_NIVEL = ["admin", "inspetor", "semlogin", "visualizador", ""];
 const nivelDe = v => v === "semlogin" ? NIVEL_SEM_LOGIN : NIVEIS_ACESSO.find(n => n.v === v);
+
+/* Hora do envio pelo app, em ms. Sem ela (histórico importado), o começo do
+   dia da inspeção: fica abaixo das enviadas naquele mesmo dia. */
+function quandoEnviada(r) {
+  const env = ENVIADA_POR_INSPECAO[r.id];
+  if (env) return env;
+  const [d, m, y] = String(r.dataStr || "").split("/").map(Number);
+  return y ? new Date(y, m - 1, d).getTime() : 0;
+}
 
 const SECOES = {
   equipes: {
@@ -4984,10 +4999,14 @@ const Ajustes = {
       if (!busca) return true;
       return Object.values(r).some(v => String(v).toLowerCase().includes(busca));
     }).sort(this.secao === "inspecoes"
-      /* A mais recente primeiro; dentro do mesmo dia, a equipe; dentro da
-         mesma inspeção, o desvio mais grave no topo. */
-      ? (a, b) => (b.serial + b.dataStr).localeCompare(a.serial + a.dataStr)
+      /* A ÚLTIMA ENVIADA primeiro (10/12/2026): quem acabou de mandar pelo
+         app quer achá-la no topo. Sem hora de envio (histórico importado),
+         vale a data da inspeção. Dentro da mesma inspeção, o desvio mais
+         grave no topo. */
+      ? (a, b) => (quandoEnviada(b) - quandoEnviada(a))
+                  || (b.serial + b.dataStr).localeCompare(a.serial + a.dataStr)
                   || ordemNatural(a.equipe, b.equipe)
+                  || String(a.id).localeCompare(String(b.id))
                   || (postoGravidade(a.gravidade) - postoGravidade(b.gravidade))
       : this.secao === "rascunhos"
       // já vem do banco em ordem de criação, do mais novo para o mais velho

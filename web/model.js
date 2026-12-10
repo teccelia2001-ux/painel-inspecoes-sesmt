@@ -138,6 +138,10 @@ let PLACA_POR_INSPECAO = {};
    quem não está aqui — histórico do data.js, inspeção de antes da coluna —
    foi de campo, que era a única que existia. */
 let MODALIDADE_POR_INSPECAO = {};
+/* Quando o app ENVIOU cada inspeção (ms). É o que põe a última enviada no
+   topo da lista de Ajustes — a data da inspeção não basta: num mesmo dia
+   são várias, e elas vinham na ordem da equipe (10/12/2026). */
+let ENVIADA_POR_INSPECAO = {};
 let UUID_POR_ID = {};
 reconstruirModelo();
 
@@ -242,6 +246,7 @@ const Sincronia = {
        "CONST 12" é a equipe, não o carro. */
     PLACA_POR_INSPECAO = {};
     MODALIDADE_POR_INSPECAO = {};
+    ENVIADA_POR_INSPECAO = {};
     /* O caminho de volta: do id curto do painel para o uuid do banco. É o que
        permite editar ou excluir uma inspeção a partir da tela — sem ele, o
        painel sabe mostrar mas não sabe apontar. */
@@ -253,6 +258,7 @@ const Sincronia = {
       if (x.desvios) TEXTO_DESVIOS[idDe(x)] = x.desvios;
       if (x.placa) PLACA_POR_INSPECAO[idDe(x)] = x.placa;
       if (x.modalidade) MODALIDADE_POR_INSPECAO[idDe(x)] = x.modalidade;
+      if (x.enviada_em && x.origem !== "historico") ENVIADA_POR_INSPECAO[idDe(x)] = Date.parse(x.enviada_em) || 0;
     });
     (d.fotos || []).forEach(f => {
       const id = idPorUuid[f.inspecao];
