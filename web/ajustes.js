@@ -78,11 +78,8 @@ const NIVEL_SEM_LOGIN = { v: "semlogin", rot: "Sem login", cls: "nv-semlogin",
 const ORDEM_NIVEL = ["admin", "inspetor", "semlogin", "visualizador", ""];
 const nivelDe = v => v === "semlogin" ? NIVEL_SEM_LOGIN : NIVEIS_ACESSO.find(n => n.v === v);
 
-/* Hora do envio pelo app, em ms. Sem ela (histórico importado), o começo do
-   dia da inspeção: fica abaixo das enviadas naquele mesmo dia. */
-function quandoEnviada(r) {
-  const env = ENVIADA_POR_INSPECAO[r.id];
-  if (env) return env;
+/* Dia da inspeção, em ms (o `serial` do modelo só tem ano e mês). */
+function diaDaInspecao(r) {
   const [d, m, y] = String(r.dataStr || "").split("/").map(Number);
   return y ? new Date(y, m - 1, d).getTime() : 0;
 }
@@ -2069,12 +2066,13 @@ const Ajustes = {
 
   linhasVisiveis() {
     return this.fonte(this.secao).filter(r => this.passaFiltros(r)).sort(this.secao === "inspecoes"
-      /* A ÚLTIMA ENVIADA primeiro (10/12/2026): quem acabou de mandar pelo
-         app quer achá-la no topo. Sem hora de envio (histórico importado),
-         vale a data da inspeção. Dentro da mesma inspeção, o desvio mais
-         grave no topo. */
-      ? (a, b) => (quandoEnviada(b) - quandoEnviada(a))
-                  || (b.serial + b.dataStr).localeCompare(a.serial + a.dataStr)
+      /* Pela DATA DA INSPEÇÃO, a mais nova primeiro (pedido de 15/12/2026).
+         De 10 a 15/12 a ordem foi a do envio, e uma inspeção do dia 9
+         mandada depois aparecia acima das do dia 14. A hora do envio só
+         desempata o mesmo dia: a última enviada em cima. Dentro da mesma
+         inspeção, o desvio mais grave no topo. */
+      ? (a, b) => (diaDaInspecao(b) - diaDaInspecao(a))
+                  || ((ENVIADA_POR_INSPECAO[b.id] || 0) - (ENVIADA_POR_INSPECAO[a.id] || 0))
                   || ordemNatural(a.equipe, b.equipe)
                   || String(a.id).localeCompare(String(b.id))
                   || (postoGravidade(a.gravidade) - postoGravidade(b.gravidade))

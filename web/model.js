@@ -138,8 +138,8 @@ let PLACA_POR_INSPECAO = {};
    quem não está aqui — histórico do data.js, inspeção de antes da coluna —
    foi de campo, que era a única que existia. */
 let MODALIDADE_POR_INSPECAO = {};
-/* Quando o app ENVIOU cada inspeção (ms). É o que põe a última enviada no
-   topo da lista de Ajustes — a data da inspeção não basta: num mesmo dia
+/* Quando o app ENVIOU cada inspeção (ms). É o que desempata, na
+   lista de Ajustes, as inspeções da mesma data — num mesmo dia
    são várias, e elas vinham na ordem da equipe (10/12/2026). */
 let ENVIADA_POR_INSPECAO = {};
 let UUID_POR_ID = {};
