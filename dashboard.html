@@ -1486,11 +1486,11 @@ const ATUALIZACAO = "26/08/2026 08:48:46";
    parado em 20260826-1100 enquanto o painel mudava dezenas de vezes em
    27/08/2026 — carimbo que não acompanha a publicação não serve para
    conferir cache, que é a única razão de ele existir. */
-const VERSAO = "20261210-1539";
+const VERSAO = "20261215-0717";
 /* O número curto da versão (v20, v21…), o que aparece no rodapé. Vem de
    web/versao.txt, que sobe um a cada publicação; VERSAO acima continua
    sendo o carimbo exato do build, na dica do rodapé. */
-const VERSAO_NUM = "23";
+const VERSAO_NUM = "24";
 </script>
 <script>
 /* ============================================================
@@ -5081,28 +5081,34 @@ const Ajustes = {
     }
   },
 
-  linhasVisiveis() {
+  /* A linha passa pelos filtros e pela busca? Usado pela lista e pelas
+     pílulas de Tratativas, para as duas contarem a mesma coisa. "menos" é um
+     filtro a ignorar. */
+  passaFiltros(r, menos) {
     const s = SECOES[this.secao];
     const busca = this.busca.trim().toLowerCase();
-    return this.fonte(this.secao).filter(r => {
-      for (const [campo] of s.filtros) {
-        // lista vazia (ou ausente) = todos; várias marcadas = qualquer uma serve
-        const sel = this.filtros[campo];
-        if (!sel || !sel.length) continue;
-        /* No modo "por inspeção" a linha tem VÁRIAS gravidades: filtrar por
-           Gravíssimo tem de trazer a visita que encontrou um gravíssimo e dois
-           leves. Por isso a comparação aceita lista, não só valor único. */
-        if (campo === "gravidade" && Array.isArray(r.gravidades)) {
-          if (!r.gravidades.some(g => sel.includes(String(g)))) return false;
-          continue;
-        }
-        const val = campo === s.statusK ? (r[campo] ? "Ativo" : "Inativo")
-          : (valorDoCampo(r, campo) || "");
-        if (!sel.includes(String(val))) return false;
+    for (const [campo] of s.filtros) {
+      if (campo === menos) continue;
+      // lista vazia (ou ausente) = todos; várias marcadas = qualquer uma serve
+      const sel = this.filtros[campo];
+      if (!sel || !sel.length) continue;
+      /* No modo "por inspeção" a linha tem VÁRIAS gravidades: filtrar por
+         Gravíssimo tem de trazer a visita que encontrou um gravíssimo e dois
+         leves. Por isso a comparação aceita lista, não só valor único. */
+      if (campo === "gravidade" && Array.isArray(r.gravidades)) {
+        if (!r.gravidades.some(g => sel.includes(String(g)))) return false;
+        continue;
       }
-      if (!busca) return true;
-      return Object.values(r).some(v => String(v).toLowerCase().includes(busca));
-    }).sort(this.secao === "inspecoes"
+      const val = campo === s.statusK ? (r[campo] ? "Ativo" : "Inativo")
+        : (valorDoCampo(r, campo) || "");
+      if (!sel.includes(String(val))) return false;
+    }
+    if (!busca) return true;
+    return Object.values(r).some(v => String(v).toLowerCase().includes(busca));
+  },
+
+  linhasVisiveis() {
+    return this.fonte(this.secao).filter(r => this.passaFiltros(r)).sort(this.secao === "inspecoes"
       /* A ÚLTIMA ENVIADA primeiro (10/12/2026): quem acabou de mandar pelo
          app quer achá-la no topo. Sem hora de envio (histórico importado),
          vale a data da inspeção. Dentro da mesma inspeção, o desvio mais
@@ -5468,9 +5474,16 @@ const Ajustes = {
        e o papel pedem). */
     if (this.secao === "tratativas") {
       /* Pílulas de categoria: cada uma diz quantas N.C ainda estão
-         PENDENTES de quantas existem. É a pergunta de quem abre a aba. */
-      const todas = tratativasLinhas();
-      const cats = [...new Set(todas.map(r => r.categoria))].sort((x, y) =>
+         PENDENTES de quantas existem. É a pergunta de quem abre a aba.
+
+         Seguem o mês e os outros filtros (15/12/2026): com Outubro marcado,
+         contam só outubro. A situação fica de fora — com "Pendente" marcado,
+         o "de quantas" seria sempre igual ao número de pendentes. As
+         categorias saem da lista inteira, para a pílula não sumir (zerada)
+         quando o mês não tem nenhuma. */
+      const tudo = tratativasLinhas();
+      const todas = tudo.filter(r => this.passaFiltros(r, "situacao"));
+      const cats = [...new Set(tudo.map(r => r.categoria))].sort((x, y) =>
         x === "Sem categoria" ? 1 : y === "Sem categoria" ? -1 : x.localeCompare(y, "pt-BR"));
       const conta = lista => {
         const p = lista.filter(r => r.situacao === "Pendente").length;
