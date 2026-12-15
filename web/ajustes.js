@@ -647,6 +647,101 @@ const postoFuncao = f => {
 const ordemNatural = (a, b) =>
   String(a || "").localeCompare(String(b || ""), "pt-BR", { numeric: true, sensitivity: "base" });
 
+/* ---------- visor de fotos ----------
+   A foto abre por cima do painel, e não em outra aba: quem confere uma
+   inspeção passa de uma foto para a outra sem perder a ficha que estava
+   lendo. Setas na tela, ← → no teclado ou arrastar com o dedo. Tocar na
+   foto mostra no tamanho original (é o que deixa ver um EPI de longe).
+
+   `ligarVisor` vale para todas as miniaturas dentro de `host`, na ordem em
+   que estão na tela. Continuam sendo <a> para o Ctrl+clique funcionar. */
+function ligarVisor(host, titulo) {
+  const links = [...host.querySelectorAll("a[data-rotulo]")];
+  const itens = links.map(a => ({ url: a.href, rotulo: a.dataset.rotulo }));
+  links.forEach((a, i) => a.addEventListener("click", e => {
+    if (e.ctrlKey || e.metaKey || e.shiftKey) return;
+    e.preventDefault();
+    abrirVisor(itens, i, titulo);
+  }));
+}
+
+function abrirVisor(itens, i, titulo) {
+  const v = document.createElement("dialog");
+  v.className = "visor";
+  v.setAttribute("aria-label", "Foto da inspeção");
+  v.innerHTML = `<div class="visor-cab">
+      <div class="visor-tit"><b>${esc(titulo)}</b><span></span></div>
+      <span class="visor-conta" aria-live="polite"></span>
+      <button type="button" class="visor-x" aria-label="Fechar a foto" title="Fechar (Esc)">✕</button>
+    </div>
+    <div class="visor-meio">
+      <div class="visor-palco"><img alt=""><p hidden>Não deu para carregar esta foto. Feche e abra
+        a inspeção de novo.</p></div>
+      <button type="button" class="visor-seta ant" aria-label="Foto anterior" title="Foto anterior (←)">‹</button>
+      <button type="button" class="visor-seta prox" aria-label="Próxima foto" title="Próxima foto (→)">›</button>
+    </div>`;
+  const q = c => v.querySelector(c);
+  const palco = q(".visor-palco"), img = q("img"), erro = q(".visor-palco p");
+  const ant = q(".ant"), prox = q(".prox");
+
+  const mostrar = n => {
+    if (n < 0 || n >= itens.length) return;
+    i = n;
+    palco.classList.remove("grande");
+    erro.hidden = true; img.hidden = false;
+    /* sem limpar antes, a foto anterior fica na tela com o número da nova */
+    img.removeAttribute("src");
+    img.src = itens[i].url;
+    img.alt = `${itens[i].rotulo}, foto ${i + 1} de ${itens.length}`;
+    q(".visor-tit span").textContent = itens[i].rotulo;
+    q(".visor-conta").textContent = `${i + 1} de ${itens.length}`;
+    ant.disabled = i === 0;
+    prox.disabled = i === itens.length - 1;
+    ant.hidden = prox.hidden = itens.length < 2;
+    /* as vizinhas já vão sendo baixadas, para a troca ser imediata */
+    [i + 1, i - 1].forEach(k => { if (itens[k]) new Image().src = itens[k].url; });
+  };
+  img.onerror = () => { img.hidden = true; erro.hidden = false; };
+
+  /* Na janela e em captura: os diálogos do painel escutam o Esc no document,
+     e fechariam junto com a foto. */
+  const tecla = e => {
+    const acao = { Escape: fechar, ArrowLeft: () => mostrar(i - 1), ArrowRight: () => mostrar(i + 1) }[e.key];
+    if (!acao) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    acao();
+  };
+  function fechar() {
+    window.removeEventListener("keydown", tecla, true);
+    v.close(); v.remove();
+  }
+  window.addEventListener("keydown", tecla, true);
+  v.oncancel = e => { e.preventDefault(); fechar(); };   // botão voltar do Android
+
+  q(".visor-x").onclick = fechar;
+  ant.onclick = () => mostrar(i - 1);
+  prox.onclick = () => mostrar(i + 1);
+  img.onclick = () => palco.classList.toggle("grande");
+  palco.onclick = e => { if (e.target === palco) fechar(); };
+
+  let toque = null;
+  palco.addEventListener("touchstart", e => {
+    toque = e.touches.length === 1 && !palco.classList.contains("grande")
+      ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null;
+  }, { passive: true });
+  palco.addEventListener("touchend", e => {
+    if (!toque) return;
+    const dx = e.changedTouches[0].clientX - toque.x, dy = e.changedTouches[0].clientY - toque.y;
+    toque = null;
+    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) mostrar(i + (dx < 0 ? 1 : -1));
+  }, { passive: true });
+
+  document.body.appendChild(v);
+  v.showModal();
+  q(".visor-x").focus();
+  mostrar(i);
+}
+
 const Ajustes = {
   secao: "equipes",
   busca: "",
@@ -1300,7 +1395,7 @@ const Ajustes = {
     const verInsp = fundo.querySelector(".trat-ver-insp");
     if (verInsp) verInsp.onclick = () => this.verFotos(r, fotosInsp);
 
-    /* As fotos já enviadas: miniatura que abre em tamanho original e, para
+    /* As fotos já enviadas: miniatura que abre no visor e, para
        o administrador, um ✕ que marca para apagar ao salvar — apagar na
        hora, sem o Salvar, surpreenderia quem clicou em Cancelar. */
     const caixa = fundo.querySelector(".trat-fotos");
@@ -1310,7 +1405,7 @@ const Ajustes = {
         const d = document.createElement("div");
         d.className = "trat-foto";
         d.innerHTML = urls[f.caminho]
-          ? `<a href="${urls[f.caminho]}" target="_blank" rel="noopener"><img src="${urls[f.caminho]}" alt=""></a>`
+          ? `<a href="${urls[f.caminho]}" title="Ver a foto" data-rotulo="Resolução"><img src="${urls[f.caminho]}" alt=""></a>`
           : `<span class="foto-erro">indisponível</span>`;
         if (pode) {
           const x = document.createElement("button");
@@ -1321,6 +1416,7 @@ const Ajustes = {
         }
         caixa.appendChild(d);
       });
+      ligarVisor(caixa, `${r.equipe || r.equipeBruta || "—"} · ${r.dataStr}`);
     }).catch(e => { caixa.innerHTML = `<span class="aj-dtexto">Não deu para abrir as fotos: ${esc(e.message)}</span>`; });
 
     /* Prévia do que vai subir, antes de salvar. */
@@ -1501,10 +1597,11 @@ const Ajustes = {
           return `<div class="fotos-bloco">
             <div class="fotos-rot">${t === "desvio" ? "Fotos dos desvios" : "Fotos de boas práticas"}</div>
             <div class="fotos-tira">${minhas.map(f => urls[f.caminho]
-              ? `<a href="${urls[f.caminho]}" target="_blank" rel="noopener"
-                    title="Abrir em tamanho original"><img src="${urls[f.caminho]}" alt=""></a>`
+              ? `<a href="${urls[f.caminho]}" title="Ver a foto"
+                    data-rotulo="${t === "desvio" ? "Desvio" : "Boa prática"}"><img src="${urls[f.caminho]}" alt=""></a>`
               : `<span class="foto-erro">indisponível</span>`).join("")}</div></div>`;
         }).join("");
+        ligarVisor(host, `${linha.equipe || linha.equipeBruta || "—"} · ${linha.dataStr}`);
       } catch (e) {
         host.innerHTML = `<div class="fotos-rot">Fotos</div>
           <p class="aj-dtexto">Não deu para abrir as fotos: ${esc(e.message)}</p>`;
@@ -1536,10 +1633,11 @@ const Ajustes = {
         return `<div class="fotos-bloco">
           <div class="fotos-rot">${t === "desvio" ? "Desvios" : "Boas práticas"}</div>
           <div class="fotos-tira">${minhas.map(f => urls[f.caminho]
-            ? `<a href="${urls[f.caminho]}" target="_blank" rel="noopener"
-                  title="Abrir em tamanho original"><img src="${urls[f.caminho]}" alt=""></a>`
+            ? `<a href="${urls[f.caminho]}" title="Ver a foto"
+                  data-rotulo="${t === "desvio" ? "Desvio" : "Boa prática"}"><img src="${urls[f.caminho]}" alt=""></a>`
             : `<span class="foto-erro">indisponível</span>`).join("")}</div></div>`;
       }).join("") || `<p class="aj-dtexto">Sem fotos.</p>`;
+      ligarVisor(corpo, `${linha.equipe || linha.equipeBruta || "—"} · ${linha.dataStr}`);
     } catch (e) {
       corpo.innerHTML = `<p class="aj-dtexto">Não deu para abrir as fotos: ${esc(e.message)}</p>`;
     }
