@@ -254,7 +254,7 @@ const Banco = {
      e não pode entrar em número nenhum. */
   async baixarInspecoes() {
     if (!this.autenticado()) return { inspecoes: [], nc: [], motivo: "sem-login" };
-    const [insp, respostas, perguntas, fotos] = await Promise.all([
+    const [insp, respostas, perguntas, fotos, observacoes] = await Promise.all([
       this.pedirTudo("sesmt_inspecoes?select=id,origem,origem_id,departamento,inspetor,equipe,data,desvios,placa,modalidade,enviada_em"
                  + "&enviada_em=not.is.null&order=data,id"),
       /* Só as não conformes: é o que vira linha de N.C no painel. As
@@ -264,9 +264,12 @@ const Banco = {
       /* As fotos vêm junto, e não sob demanda: são poucas linhas (só o
          caminho), e pedi-las por inspeção faria uma consulta por linha
          aberta na tela. O arquivo em si só é buscado ao abrir a foto. */
-      this.pedirTudo("sesmt_fotos?select=inspecao,tipo,caminho&order=enviada_em,caminho")
+      this.pedirTudo("sesmt_fotos?select=inspecao,tipo,caminho&order=enviada_em,caminho"),
+      /* O que o inspetor escreveu ao marcar N/A numa inspeção de vídeo. */
+      this.pedirTudo("sesmt_respostas?select=inspecao,pergunta,observacao&resposta=eq.na"
+                 + "&observacao=not.is.null&order=inspecao,pergunta")
     ]);
-    return { inspecoes: insp, respostas, perguntas, fotos };
+    return { inspecoes: insp, respostas, perguntas, fotos, observacoes };
   },
 
   /* URLs assinadas para as fotos. O bucket é privado — foto de inspeção

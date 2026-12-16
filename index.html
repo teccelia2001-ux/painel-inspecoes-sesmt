@@ -645,6 +645,7 @@ html,body{margin:0;height:100%;background:var(--fundo);color:var(--txt);
 .ficha-livre{white-space:pre-wrap;line-height:1.55;font-size:13px;margin:0;
   background:var(--painel-alt);border-radius:8px;padding:9px 11px}
 .ficha-limpa{color:var(--txt3)}
+.ficha-obs{display:block;margin-top:2px;white-space:pre-wrap}
 .ficha-pe{display:flex;justify-content:flex-end;padding-top:4px}
 .fotos-bloco{margin-bottom:14px}
 .fotos-rot{font-size:10px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;
@@ -1519,11 +1520,11 @@ const ATUALIZACAO = "26/08/2026 08:48:46";
    parado em 20260826-1100 enquanto o painel mudava dezenas de vezes em
    27/08/2026 — carimbo que não acompanha a publicação não serve para
    conferir cache, que é a única razão de ele existir. */
-const VERSAO = "20261215-0912";
+const VERSAO = "20261216-1318";
 /* O número curto da versão (v20, v21…), o que aparece no rodapé. Vem de
    web/versao.txt, que sobe um a cada publicação; VERSAO acima continua
    sendo o carimbo exato do build, na dica do rodapé. */
-const VERSAO_NUM = "26";
+const VERSAO_NUM = "27";
 </script>
 <script>
 /* ============================================================
@@ -1662,6 +1663,9 @@ let MESES_COM_INSPECAO;
 let FOTOS_POR_INSPECAO = {};
 let TEXTO_DESVIOS = {};
 let PLACA_POR_INSPECAO = {};
+/* Observações dos itens N/A da inspeção de vídeo (16/12/2026):
+   id -> [{ pergunta, texto }]. Não entram em número nenhum. */
+let OBS_NA_POR_INSPECAO = {};
 /* De campo ou de vídeo (27/11/2026), escolhida no app. Só as do banco têm;
    quem não está aqui — histórico do data.js, inspeção de antes da coluna —
    foi de campo, que era a única que existia. */
@@ -1773,6 +1777,7 @@ const Sincronia = {
        relatório de uma delas sem a placa não identifica o que foi inspecionado —
        "CONST 12" é a equipe, não o carro. */
     PLACA_POR_INSPECAO = {};
+    OBS_NA_POR_INSPECAO = {};
     MODALIDADE_POR_INSPECAO = {};
     ENVIADA_POR_INSPECAO = {};
     /* O caminho de volta: do id curto do painel para o uuid do banco. É o que
@@ -1793,6 +1798,12 @@ const Sincronia = {
       if (!id) return;                    // foto de rascunho: não vem em inspecoes
       (FOTOS_POR_INSPECAO[id] = FOTOS_POR_INSPECAO[id] || []).push(f);
     });
+    (d.observacoes || []).forEach(o => {
+      const id = idPorUuid[o.inspecao];
+      if (!id) return;                    // de rascunho
+      (OBS_NA_POR_INSPECAO[id] = OBS_NA_POR_INSPECAO[id] || []).push({
+        pergunta: (porCodigo[o.pergunta] || {}).texto || o.pergunta, texto: o.observacao });
+    });
 
     this.ncContadas = nc.length;
     this.bancoTemHistorico = d.inspecoes.some(x => x.origem === "historico");
@@ -1808,6 +1819,7 @@ const Sincronia = {
     FOTOS_POR_INSPECAO = {};      // foto não é pública: sai da tela com a sessão
     TEXTO_DESVIOS = {};
     PLACA_POR_INSPECAO = {};
+    OBS_NA_POR_INSPECAO = {};
     MODALIDADE_POR_INSPECAO = {};
     INSPECOES = HISTORICO.inspecoes;
     NC = HISTORICO.nc;
@@ -2447,7 +2459,7 @@ const Banco = {
      e não pode entrar em número nenhum. */
   async baixarInspecoes() {
     if (!this.autenticado()) return { inspecoes: [], nc: [], motivo: "sem-login" };
-    const [insp, respostas, perguntas, fotos] = await Promise.all([
+    const [insp, respostas, perguntas, fotos, observacoes] = await Promise.all([
       this.pedirTudo("sesmt_inspecoes?select=id,origem,origem_id,departamento,inspetor,equipe,data,desvios,placa,modalidade,enviada_em"
                  + "&enviada_em=not.is.null&order=data,id"),
       /* Só as não conformes: é o que vira linha de N.C no painel. As
@@ -2457,9 +2469,12 @@ const Banco = {
       /* As fotos vêm junto, e não sob demanda: são poucas linhas (só o
          caminho), e pedi-las por inspeção faria uma consulta por linha
          aberta na tela. O arquivo em si só é buscado ao abrir a foto. */
-      this.pedirTudo("sesmt_fotos?select=inspecao,tipo,caminho&order=enviada_em,caminho")
+      this.pedirTudo("sesmt_fotos?select=inspecao,tipo,caminho&order=enviada_em,caminho"),
+      /* O que o inspetor escreveu ao marcar N/A numa inspeção de vídeo. */
+      this.pedirTudo("sesmt_respostas?select=inspecao,pergunta,observacao&resposta=eq.na"
+                 + "&observacao=not.is.null&order=inspecao,pergunta")
     ]);
-    return { inspecoes: insp, respostas, perguntas, fotos };
+    return { inspecoes: insp, respostas, perguntas, fotos, observacoes };
   },
 
   /* URLs assinadas para as fotos. O bucket é privado — foto de inspeção
@@ -4694,6 +4709,7 @@ const Ajustes = {
     const fotos = FOTOS_POR_INSPECAO[linha.id] || [];
     const texto = TEXTO_DESVIOS[linha.id] || "";
     const placa = PLACA_POR_INSPECAO[linha.id] || "";
+    const obsNA = OBS_NA_POR_INSPECAO[linha.id] || [];
     const pontos = nc.reduce((a, x) => a + (x[4] || 0), 0);
 
     const fundo = document.createElement("div");
@@ -4734,6 +4750,12 @@ const Ajustes = {
         ${texto ? `<div class="ficha-bloco">
           <div class="fotos-rot">Desvios encontrados (relato do inspetor)</div>
           <p class="ficha-livre">${esc(texto)}</p></div>` : ""}
+
+        ${obsNA.length ? `<div class="ficha-bloco">
+          <div class="fotos-rot">Observações dos itens N/A</div>
+          <ul class="ficha-nc">${obsNA.map(o => `<li><span class="etiqueta">N/A</span>
+            <span class="ficha-txt">${esc(o.pergunta)}<b class="ficha-obs">${esc(o.texto)}</b></span></li>`).join("")}</ul>
+        </div>` : ""}
 
         <div class="ficha-bloco" id="ficha-fotos">${fotos.length
           ? `<div class="fotos-rot">Fotos</div><p class="aj-dtexto">Carregando…</p>`
@@ -4951,6 +4973,7 @@ const Ajustes = {
       const fotos = FOTOS_POR_INSPECAO[linha.id] || [];
       const texto = TEXTO_DESVIOS[linha.id] || "";
       const placa = PLACA_POR_INSPECAO[linha.id] || "";
+      const obsNA = OBS_NA_POR_INSPECAO[linha.id] || [];
 
       let embutidas = [];
       if (fotos.length) {
@@ -5031,6 +5054,9 @@ const Ajustes = {
 
         ${texto ? `<h2>Desvios encontrados (relato do inspetor)</h2>
           <div class="livre">${esc(texto)}</div>` : ""}
+
+        ${obsNA.length ? `<h2>Observações dos itens N/A</h2>
+          <ul>${obsNA.map(o => `<li>${esc(o.pergunta)} — <b>${esc(o.texto)}</b></li>`).join("")}</ul>` : ""}
 
         ${bloco("desvio")}${bloco("boa_pratica")}
         ${fotos.length && !embutidas.length

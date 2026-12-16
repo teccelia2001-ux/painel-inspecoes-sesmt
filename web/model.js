@@ -134,6 +134,9 @@ let MESES_COM_INSPECAO;
 let FOTOS_POR_INSPECAO = {};
 let TEXTO_DESVIOS = {};
 let PLACA_POR_INSPECAO = {};
+/* Observações dos itens N/A da inspeção de vídeo (16/12/2026):
+   id -> [{ pergunta, texto }]. Não entram em número nenhum. */
+let OBS_NA_POR_INSPECAO = {};
 /* De campo ou de vídeo (27/11/2026), escolhida no app. Só as do banco têm;
    quem não está aqui — histórico do data.js, inspeção de antes da coluna —
    foi de campo, que era a única que existia. */
@@ -245,6 +248,7 @@ const Sincronia = {
        relatório de uma delas sem a placa não identifica o que foi inspecionado —
        "CONST 12" é a equipe, não o carro. */
     PLACA_POR_INSPECAO = {};
+    OBS_NA_POR_INSPECAO = {};
     MODALIDADE_POR_INSPECAO = {};
     ENVIADA_POR_INSPECAO = {};
     /* O caminho de volta: do id curto do painel para o uuid do banco. É o que
@@ -265,6 +269,12 @@ const Sincronia = {
       if (!id) return;                    // foto de rascunho: não vem em inspecoes
       (FOTOS_POR_INSPECAO[id] = FOTOS_POR_INSPECAO[id] || []).push(f);
     });
+    (d.observacoes || []).forEach(o => {
+      const id = idPorUuid[o.inspecao];
+      if (!id) return;                    // de rascunho
+      (OBS_NA_POR_INSPECAO[id] = OBS_NA_POR_INSPECAO[id] || []).push({
+        pergunta: (porCodigo[o.pergunta] || {}).texto || o.pergunta, texto: o.observacao });
+    });
 
     this.ncContadas = nc.length;
     this.bancoTemHistorico = d.inspecoes.some(x => x.origem === "historico");
@@ -280,6 +290,7 @@ const Sincronia = {
     FOTOS_POR_INSPECAO = {};      // foto não é pública: sai da tela com a sessão
     TEXTO_DESVIOS = {};
     PLACA_POR_INSPECAO = {};
+    OBS_NA_POR_INSPECAO = {};
     MODALIDADE_POR_INSPECAO = {};
     INSPECOES = HISTORICO.inspecoes;
     NC = HISTORICO.nc;

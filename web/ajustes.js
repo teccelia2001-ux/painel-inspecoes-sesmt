@@ -1523,6 +1523,7 @@ const Ajustes = {
     const fotos = FOTOS_POR_INSPECAO[linha.id] || [];
     const texto = TEXTO_DESVIOS[linha.id] || "";
     const placa = PLACA_POR_INSPECAO[linha.id] || "";
+    const obsNA = OBS_NA_POR_INSPECAO[linha.id] || [];
     const pontos = nc.reduce((a, x) => a + (x[4] || 0), 0);
 
     const fundo = document.createElement("div");
@@ -1563,6 +1564,12 @@ const Ajustes = {
         ${texto ? `<div class="ficha-bloco">
           <div class="fotos-rot">Desvios encontrados (relato do inspetor)</div>
           <p class="ficha-livre">${esc(texto)}</p></div>` : ""}
+
+        ${obsNA.length ? `<div class="ficha-bloco">
+          <div class="fotos-rot">Observações dos itens N/A</div>
+          <ul class="ficha-nc">${obsNA.map(o => `<li><span class="etiqueta">N/A</span>
+            <span class="ficha-txt">${esc(o.pergunta)}<b class="ficha-obs">${esc(o.texto)}</b></span></li>`).join("")}</ul>
+        </div>` : ""}
 
         <div class="ficha-bloco" id="ficha-fotos">${fotos.length
           ? `<div class="fotos-rot">Fotos</div><p class="aj-dtexto">Carregando…</p>`
@@ -1780,6 +1787,7 @@ const Ajustes = {
       const fotos = FOTOS_POR_INSPECAO[linha.id] || [];
       const texto = TEXTO_DESVIOS[linha.id] || "";
       const placa = PLACA_POR_INSPECAO[linha.id] || "";
+      const obsNA = OBS_NA_POR_INSPECAO[linha.id] || [];
 
       let embutidas = [];
       if (fotos.length) {
@@ -1860,6 +1868,9 @@ const Ajustes = {
 
         ${texto ? `<h2>Desvios encontrados (relato do inspetor)</h2>
           <div class="livre">${esc(texto)}</div>` : ""}
+
+        ${obsNA.length ? `<h2>Observações dos itens N/A</h2>
+          <ul>${obsNA.map(o => `<li>${esc(o.pergunta)} — <b>${esc(o.texto)}</b></li>`).join("")}</ul>` : ""}
 
         ${bloco("desvio")}${bloco("boa_pratica")}
         ${fotos.length && !embutidas.length
