@@ -294,7 +294,13 @@ function waterfall(host, dados) {
   // mesmo fator de ampliação do comboChart — ver o comentário de lá
   const amp = host.closest && host.closest(".ampliado") ? 1.6 : 1;
   const m = { t: 18 * amp, r: 12 * amp, b: 58 * amp, l: 38 * amp };
-  const iw = W - m.l - m.r, ih = H - m.t - m.b;
+  const iw = W - m.l - m.r;
+  /* Quantidade e % do total em cada coluna. Lado a lado quando cabe na faixa
+     da coluna; senão (celular, muitas categorias) o % desce para uma segunda
+     linha, e o topo ganha espaço para ela. */
+  const duasLinhas = iw / (dados.length + 1) < 72 * amp;
+  if (duasLinhas) m.t += 12 * amp;
+  const ih = H - m.t - m.b;
   const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, width: W, height: H, class: "chart" });
   host.innerHTML = ""; host.appendChild(svg);
   if (!dados.length) { svg.appendChild(el("text", { x: W / 2, y: H / 2, class: "vazio", "text-anchor": "middle" }, "sem dados")); return; }
@@ -326,10 +332,14 @@ function waterfall(host, dados) {
       .map(x => `• ${corta(x.texto, 70)}${x.n > 1 ? ` (${x.n}×)` : ""}`).join("\n");
     const sobra = (d.itens || []).length - 12;
     rect.appendChild(el("title", {},
-      `${d.chave}: ${d.qtd}` + (detalhe ? `\n\n${detalhe}` : "")
+      `${d.chave}: ${d.qtd} (${fmtP(d.qtd / total)} do total)` + (detalhe ? `\n\n${detalhe}` : "")
       + (sobra > 0 ? `\n… e mais ${sobra}` : "")));
     g.appendChild(rect);
-    g.appendChild(el("text", { x: x + sw / 2, y: y - 5 * amp, class: "rotulo", "text-anchor": "middle" }, fmtN(d.qtd)));
+    const rotulo = (txt, sobe) => g.appendChild(el("text", { x: x + sw / 2,
+      y: y - (5 + sobe) * amp, class: "rotulo", "text-anchor": "middle" }, txt));
+    const pct = fmtP(d.qtd / total, d.total ? 0 : 1);
+    if (duasLinhas) { rotulo(fmtN(d.qtd), 12); rotulo(pct, 0); }
+    else rotulo(`${fmtN(d.qtd)} (${pct})`, 0);
     if (!d.total) acc += d.qtd;
     const t = el("text", { x: x + sw / 2, y: ih + 14 * amp, class: "eixo", "text-anchor": "end" }, corta(d.chave, Math.round(16 * amp)));
     t.setAttribute("transform", `rotate(-35 ${x + sw / 2} ${ih + 14 * amp})`);
