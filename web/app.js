@@ -714,22 +714,27 @@ function render() {
        como se a conformidade fosse péssima, quando na verdade não há o que
        medir. E, com 15 colunas num quadro de 363px, cada uma ficava com 20px
        e o rótulo de porcentagem não cabia: filtrando, sobra espaço e a
-       porcentagem aparece em cada ponto, que foi o pedido de 27/08/2026. */
+       porcentagem aparece em cada ponto, que foi o pedido de 27/08/2026.
+
+       Em 29/12/2026 ela voltou a sumir: 14 inspetores em dezembro dão 31px
+       por coluna, abaixo dos 34px do padrão. Nos três gráficos de ICIT o
+       rótulo vai sem casa decimal ("75%"), e cabe a partir de 20px. */
+    const rotIcit = { larguraRotuloLinha: 20, casasLinha: 0 };
     const porInsp = porInspetor(f, ms).filter(x => x.qtd > 0).sort((a, b) => b.qtd - a.qtd);
     comboChart(R.icInsp, porInsp, {
       series: [{ key: "qtd", label: "Inspeções", cor: "var(--c1)" }, { key: "nc", label: "Com N.C", cor: "var(--ruim)" }],
-      linha: { key: "icit", label: "ICIT" }
+      linha: { key: "icit", label: "ICIT" }, ...rotIcit
     });
     waterfall(R.icCat, ncPorCampo(f, 2));
     barrasH(R.icTop, ncPorCampo(f, 1).slice(0, 5), { maxRot: 52 });
     const porEq = agrupar(f, "equipe", ms).filter(x => x.qtd > 0).sort((a, b) => b.qtd - a.qtd).slice(0, 22);
     comboChart(R.icEquipe, porEq, {
       series: [{ key: "qtd", label: "Inspeções", cor: "var(--c1)" }, { key: "nc", label: "Com N.C", cor: "var(--ruim)" }],
-      linha: { key: "icit", label: "ICIT" }, maxRot: 12, minColuna: 30
+      linha: { key: "icit", label: "ICIT" }, maxRot: 12, minColuna: 30, ...rotIcit
     });
     comboChart(R.icTipo, agrupar(f, "tipo", ms).sort((a, b) => b.qtd - a.qtd), {
       series: [{ key: "qtd", label: "Inspeções", cor: "var(--c1)" }, { key: "nc", label: "Com N.C", cor: "var(--ruim)" }],
-      linha: { key: "icit", label: "ICIT" }, maxRot: 10
+      linha: { key: "icit", label: "ICIT" }, maxRot: 10, ...rotIcit
     });
   }
 
