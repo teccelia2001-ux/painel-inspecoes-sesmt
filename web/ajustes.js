@@ -31,7 +31,6 @@ const CAMPOS_EQUIPE = [
      no rótulo: escolher o tipo É escolher o departamento. */
   { k: "tipo", rot: "Tipo de equipe (define o departamento)", tipo: "select", opcoes: [
       ["LM", "Linha morta (rede desligada) — DCMD C&M"],
-      ["MAN", "Manutenção — DCMD C&M"],
       ["LV", "Linha viva — DCMD LINHA VIVA"],
       ["POD", "Poda — DCMD PODA"],
       ["PER", "Perdas — DECP"],
@@ -88,7 +87,7 @@ const SECOES = {
   equipes: {
     titulo: "Equipes", desc: "Equipes de campo avaliadas na Jornada Segura.",
     novo: "Nova equipe", chave: "equipe", campos: CAMPOS_EQUIPE, statusK: "ativa",
-    /* "LM", "LV" e "MAN" são o que o banco guarda, não o que se lê: o filtro
+    /* "LM" e "LV" são o que o banco guarda, não o que se lê: o filtro
        mostra o nome por extenso e continua marcando o código. Departamento
        não é coluna do banco — sai do tipo, por CAMPO_DERIVADO. */
     filtros: [["supervisor", "Supervisor"], ["tipo", "Tipo", null, v => TIPOS_EQUIPE[v] || v],
@@ -613,14 +612,14 @@ const contaRespostas = r => (r.sesmt_respostas && r.sesmt_respostas[0]
   ? r.sesmt_respostas[0].count : 0);
 const NOME_DEPARTAMENTO = { DCMD_CM: "DCMD C&M", DCMD_LV: "DCMD LINHA VIVA",
   DCMD_PODA: "DCMD PODA", DECP: "DECP", DEOP: "DEOP", DESC: "DESC" };
-const TIPOS_EQUIPE = { LM: "Linha morta", LV: "Linha viva", MAN: "Manutenção",
+const TIPOS_EQUIPE = { LM: "Linha morta", LV: "Linha viva",
   PER: "Perdas", PLA: "Plantão", POD: "Poda", REA: "Reaviso" };
 
 /* De qual departamento é cada tipo de equipe. É o que o app usa para
    mostrar ao inspetor só as equipes do departamento que ele escolheu.
    A regra oficial mora no banco, em sesmt_tipos_equipe; esta cópia serve
    só para rotular a tela do painel. Mudou lá, mude aqui. */
-const DEPARTAMENTO_DO_TIPO = { LM: "DCMD C&M", MAN: "DCMD C&M", LV: "DCMD LINHA VIVA",
+const DEPARTAMENTO_DO_TIPO = { LM: "DCMD C&M", LV: "DCMD LINHA VIVA",
   POD: "DCMD PODA", PER: "DECP", REA: "DESC", PLA: "DEOP" };
 
 /* Campos que a linha não guarda: o valor sai de uma conta. Só entram quando
